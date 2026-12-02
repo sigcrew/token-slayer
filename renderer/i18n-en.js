@@ -552,6 +552,7 @@
   "한국풍 시리즈의 팩 7개를 전부 써 봤어요": "Tried all 7 packs in the Korea series",
   "<code>~/.codex/sessions</code> 기록 파일의 사용 한도 줄을 읽고, 로그인 토큰으로 <code>chatgpt.com</code>에 사용량만 물어봐요 (트레이 메뉴에서 끌 수 있어요)": "Reads the usage-limit lines from the <code>~/.codex/sessions</code> log files, and asks <code>chatgpt.com</code> for usage only with your login token (you can turn this off in the tray menu)",
   "Codex 사용량을 서버에서 조회 (더 정확 · 끄면 이 컴퓨터 기록만 사용)": "Look up Codex usage from the server (more accurate · off = this computer's records only)",
-  "Cursor 서버가 요청을 거절했어요 ({n})": "Cursor's server rejected the request ({n})"
+  "Cursor 서버가 요청을 거절했어요 ({n})": "Cursor's server rejected the request ({n})",
+  "🏆 업적 카드": "🏆 Achievement card"
 };
 });

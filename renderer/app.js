@@ -440,17 +440,27 @@
     // 누를 수 있는 토스트(통계 안내)만 마우스를 받는다. 나머지는 지금처럼 클릭이 뒤로 통과
     toast.classList.toggle('hit', !!onClick);
     toast.classList.toggle('link', !!onClick);
-    toast.onclick = onClick ? (e) => { toast.classList.remove('show', 'hit', 'link'); if (!e.target.closest('.x')) onClick(); } : null;
+    toast.onclick = onClick ? (e) => { toast.classList.remove('show', 'hit', 'link'); if (!e.target.closest('.x')) onClick(e); } : null;
     toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove('show', 'hit', 'link'), ms);
   }
-  if (bridge.onAchievement) bridge.onAchievement((a) => showToast(`<b>${esc(a.icon)} ${T('업적 달성')}</b> · ${esc(T(a.name))}<br><span>${esc(T(a.desc))}</span>`));
-  // 통계 안내 배너: 누르면 통계 창, ×는 닫기만. 10초 뒤 저절로 사라짐
+  const closeBtn = () => `<button class="x" type="button" aria-label="${esc(T('닫기'))}">×</button>`;
+  const shareBtn = () => `<button class="share" type="button">${esc(T('카드로 공유'))}</button>`;
+  // 업적 토스트: 누르면 업적 카드를 만들어 저장 · 복사 (공유 계기), ×는 닫기만
+  if (bridge.onAchievement) bridge.onAchievement((a) => {
+    const can = !!bridge.shareAchievement && !settings.demo;
+    showToast(`${can ? closeBtn() : ''}<b>${esc(a.icon)} ${T('업적 달성')}</b> · ${esc(T(a.name))}<br><span>${esc(T(a.desc))}</span>${can ? `<br>${shareBtn()}` : ''}`,
+      can ? { ms: 10000, onClick: () => bridge.shareAchievement(a.id) } : {});
+  });
+  // 통계 안내 배너: 누르면 통계 창, '카드로 공유'는 지난 7일 카드까지, ×는 닫기만. 10초 뒤 저절로 사라짐
   if (bridge.onStatsHint) bridge.onStatsHint((h) => showToast(
-    `<button class="x" type="button" aria-label="${esc(T('닫기'))}">×</button><b>${esc(h.title)}</b><br><span>${esc(h.body)}</span>`,
-    { ms: 10000, onClick: () => bridge.openStats && bridge.openStats() },
+    `${closeBtn()}<b>${esc(h.title)}</b><br><span>${esc(h.body)}</span>${h.share ? `<br>${shareBtn()}` : ''}`,
+    { ms: 10000, onClick: (e) => bridge.openStats && bridge.openStats(e.target.closest('.share') ? { share: 7 } : null) },
   ));
+  if (bridge.onMakeAchCard) bridge.onMakeAchCard((payload) => {
+    try { bridge.achCardDone(payload.id, window.renderAchCard(payload, packs.map((p) => (p.type === 'hero' ? resolveHero(p) : p)))); } catch (e) { console.error(e); }
+  });
 
   // 주간 기록 카드 그리기 요청 → PNG로 돌려줌
   if (bridge.onMakeCard) bridge.onMakeCard((payload) => {

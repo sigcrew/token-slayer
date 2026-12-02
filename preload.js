@@ -14,7 +14,9 @@ contextBridge.exposeInMainWorld('slayerBridge', {
   scaleBy: (d) => ipcRenderer.send('scale-by', d),
   cardDone: (dataUrl) => ipcRenderer.send('card-done', dataUrl),
   statsCardDone: (dataUrl) => ipcRenderer.send('stats-card-done', dataUrl),
-  openStats: () => ipcRenderer.send('open-stats'),
+  openStats: (opts) => ipcRenderer.send('open-stats', opts || null),
+  shareAchievement: (id) => ipcRenderer.send('share-achievement', id),
+  achCardDone: (id, dataUrl) => ipcRenderer.send('ach-card-done', { id, dataUrl }),
   ready: () => ipcRenderer.send('ready'),
   onUsage: on('usage'),
   onSettings: on('settings'),
@@ -25,4 +27,5 @@ contextBridge.exposeInMainWorld('slayerBridge', {
   onMakeCard: on('make-card'),
   onMakeStatsCard: on('make-stats-card'),
   onStatsHint: on('stats-hint'),
+  onMakeAchCard: on('make-ach-card'),
 });

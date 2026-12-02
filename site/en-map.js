@@ -70,6 +70,8 @@ module.exports = [
   ['<h2>받기</h2>', '<h2>Download</h2>'], ['한 번 설치하면 새 버전은 앱이 알아서 받아서 설치해요.', 'Install once; the app downloads and installs new versions by itself.'],
   ['Apple 실리콘 (M1 이후)', 'Apple silicon (M1 and later)'], ['<span>Intel 맥</span>', '<span>Intel Mac</span>'],
   ['dmg를 열고 앱을 <b>응용 프로그램</b> 폴더로 옮긴 다음 열어요. Apple 공증을 받아서 경고 없이 열려요.', 'Open the dmg, move the app to your <b>Applications</b> folder, then launch it. It\'s notarized by Apple, so it opens without warnings.'],
+  ['Homebrew를 쓴다면 터미널에서 한 줄로 설치할 수 있어요.', 'If you use Homebrew, install it with one line in Terminal.'],
+  ['title="눌러서 복사"', 'title="Click to copy"'],
   ['설치 파일 (ARM 노트북)', 'Installer (ARM laptops)'], ['<span>설치 파일</span>', '<span>Installer</span>'],
   ['설치 없이 실행 (자동 업데이트 없음)', 'Run without installing (no auto-update)'],
   ['아직 코드 서명이 없어서 처음에 <b>Windows의 PC 보호</b> 창이 떠요. 설치 파일을 연 뒤 <b>① 추가 정보</b>를 누르고 <b>② 실행</b>을 누르면 돼요.', 'The app isn\'t code-signed yet, so Windows shows a <b>SmartScreen</b> window at first. After opening the installer, click <b>① More info</b>, then <b>② Run anyway</b>.'],

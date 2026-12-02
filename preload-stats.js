@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('statsBridge', {
   card: (data) => ipcRenderer.invoke('stats:card', data),
   heroes: () => ipcRenderer.invoke('stats:heroes'),
   onProgress: (cb) => ipcRenderer.on('stats:progress', (_e, v) => cb(v)),
+  onShare: (cb) => ipcRenderer.on('stats:share', (_e, v) => cb(v)),
 });

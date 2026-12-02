@@ -240,6 +240,8 @@ html, body {
 #toast.link:hover { background: #262241; }
 #toast .x { position: absolute; top: 3px; right: 4px; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: none; color: #A1A1AA; font: 13px/16px sans-serif; cursor: pointer; }
 #toast .x:hover { color: #F4F4F8; background: rgba(255,255,255,0.08); }
+#toast .share { margin-top: 5px; padding: 2px 8px; border: 1px solid #FFD166; border-radius: 5px; background: rgba(255,209,102,0.12); color: #FFD166; font: inherit; font-size: 10px; cursor: pointer; }
+#toast .share:hover { background: rgba(255,209,102,0.25); }
 .live { font-size: 9.5px; color: #8A8FA8; }
 .meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 5px; }
 

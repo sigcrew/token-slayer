@@ -103,6 +103,8 @@ h2 { font: 400 clamp(26px, 3.4vw, 36px)/1.25 var(--display); margin: 0 0 10px; t
 .reads td { color: #CFCDE3; }
 .reads td:last-child { color: var(--muted); font-size: 13px; width: 30%; }
 code { font: 13px ui-monospace, Menlo, monospace; background: #232640; padding: 1px 5px; color: #C8D3FF; }
+code.cmd { display: inline-block; padding: 6px 10px; overflow-wrap: anywhere; cursor: pointer; }
+code.cmd.copied { color: #8FE3A1; }
 .scroll { overflow-x: auto; }
 .noserver { margin-top: 24px; font-size: 15px; color: #CFCDE3; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .noserver b { font: 700 12px var(--pixel); color: var(--night); background: var(--hp); padding: 3px 8px; letter-spacing: 0.06em; }
@@ -298,6 +300,8 @@ footer .vis-note { flex-basis: 100%; font-size: 12px; opacity: 0.8; }
             <li><a id="dMacX64" href="https://github.com/sigcrew/token-slayer-releases/releases/latest/download/TokenSlayer-mac-x64.dmg"><span>Intel 맥</span><span>X64 · DMG</span></a></li>
           </ul>
           <p class="note">dmg를 열고 앱을 <b>응용 프로그램</b> 폴더로 옮긴 다음 열어요. Apple 공증을 받아서 경고 없이 열려요.</p>
+          <p class="note">Homebrew를 쓴다면 터미널에서 한 줄로 설치할 수 있어요.</p>
+          <p class="note"><code class="cmd" title="눌러서 복사">brew install --cask sigcrew/tap/token-slayer</code></p>
         </div>
         <div class="os">
           <h3>Windows</h3>
@@ -337,6 +341,10 @@ footer .vis-note { flex-basis: 100%; font-size: 12px; opacity: 0.8; }
 (function () {
   // ── 내 컴퓨터에 맞는 받기 버튼 ──
   const REL = 'https://github.com/sigcrew/token-slayer-releases/releases/latest/download/';
+  document.querySelectorAll('code.cmd').forEach((c) => c.addEventListener('click', () => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(c.textContent).then(() => { c.classList.add('copied'); setTimeout(() => c.classList.remove('copied'), 1200); }).catch(() => {});
+  }));
   const ua = navigator.userAgent;
   const isMac = /Mac/.test(navigator.platform || ua) && !/iPhone|iPad/.test(ua);
   const isWin = /Win/.test(navigator.platform || ua);

@@ -226,5 +226,15 @@
       $('#progress').textContent = T('통계를 계산하지 못했어요');
     }
   }
-  load(false);
+  // 주간 안내 배너의 '카드로 공유': 그 기간을 열고 다 읽으면 카드를 만든다 (고른 기간은 저장하지 않음)
+  let pendingShare = 0;
+  async function autoShare(d) {
+    days = d; markTabs();
+    pendingShare = d;
+    await load(false);
+    if (pendingShare === d && last && last.summary && days === d) { pendingShare = 0; $('#share').click(); }
+  }
+  const qShare = Number(new URLSearchParams(location.search).get('share'));
+  if (qShare === 7) autoShare(7); else load(false);
+  if (bridge.onShare) bridge.onShare((d) => { if (d === 7) autoShare(7); });
 })();

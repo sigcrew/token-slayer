@@ -100,6 +100,36 @@ function makeCard() {
   win.webContents.send('make-card', weekPayload());
 }
 
+// 업적 공유 카드: 업적 토스트의 '카드로 공유'를 누르면 위젯 창이 PNG로 그려서 돌려준다
+function shareAchievement(id) {
+  const a = achievements.LIST.find((x) => x.id === id);
+  if (!win || !a || !progress || !progress.achievements()[id]) return;
+  const skins = { ...DEFAULT_SKINS, ...(cfg().skins || {}) };
+  // 레벨이 가장 높은 용사가 카드에 나온다
+  const hero = usage.meta().map((m) => ({ id: m.id, color: m.color, level: progressStore.levelInfo(progress.get(m.id).xp || 0).level }))
+    .sort((x, y) => y.level - x.level)[0];
+  win.webContents.send('make-ach-card', {
+    id, icon: a.icon, name: tr(a.name), desc: tr(a.desc),
+    got: Object.keys(progress.achievements()).length, total: achievements.LIST.length,
+    hero: hero ? { skin: skins[hero.id] || 'knight', color: hero.color, level: hero.level } : null,
+    openPacks: packs.filter(packOpen).map((p) => `${p.type}:${p.id}`),
+  });
+}
+ipcMain.on('share-achievement', (_e, id) => shareAchievement(id));
+ipcMain.on('ach-card-done', (_e, { id, dataUrl }) => {
+  try {
+    const img = nativeImage.createFromDataURL(dataUrl);
+    const file = path.join(app.getPath('downloads'), `token-slayer-achievement-${String(id).replace(/[^\w-]/g, '')}.png`);
+    fs.writeFileSync(file, img.toPNG());
+    clipboard.writeImage(img);
+    if (progress) { progress.count('cards'); checkAchievements(); }
+    shell.openPath(file);
+    notify(tr('🏆 업적 카드'), tr('다운로드 폴더에 저장하고 클립보드에 복사했어요. 바로 붙여넣어 공유할 수 있어요.'));
+  } catch (e) {
+    logErr('ach-card', String((e && e.message) || e));
+  }
+});
+
 ipcMain.on('card-done', (_e, dataUrl) => {
   try {
     const img = nativeImage.createFromDataURL(dataUrl);
@@ -681,13 +711,18 @@ ipcMain.handle('stats:heroes', () => {
     return { id: m.id, color: m.color, skin: p || null };
   });
 });
-function openStatsWindow() {
-  if (statsWin && !statsWin.isDestroyed()) { statsWin.show(); statsWin.focus(); return; }
+// share: 열자마자 그 기간(일)의 공유 카드를 만든다 (주간 안내 배너의 '카드로 공유')
+function openStatsWindow(share = null) {
+  if (statsWin && !statsWin.isDestroyed()) {
+    statsWin.show(); statsWin.focus();
+    if (share) statsWin.webContents.send('stats:share', share);
+    return;
+  }
   statsWin = new BrowserWindow({
     width: 760, height: 860, minWidth: 560, minHeight: 600, title: tr('사용 통계'), backgroundColor: '#141626', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload-stats.js'), contextIsolation: true, sandbox: true },
   });
-  statsWin.loadFile(path.join(__dirname, 'renderer', 'stats.html'), { query: { lang: I18N.getLang() } });
+  statsWin.loadFile(path.join(__dirname, 'renderer', 'stats.html'), { query: { lang: I18N.getLang(), ...(share ? { share: String(share) } : {}) } });
   if (IS_MAC) focusApp();
   statsWin.on('closed', () => { statsWin = null; });
 }
@@ -715,7 +750,7 @@ async function maybeStatsHint() {
       body = tr('지난 7일 동안 {n} 토큰 썼어요. 눌러서 통계 보기', { n });
     }
     if (!win || win.isDestroyed() || !win.isVisible()) return;
-    win.webContents.send('stats-hint', { title: intro ? tr('📊 사용 통계가 생겼어요') : tr('📊 지난주 사용 통계'), body });
+    win.webContents.send('stats-hint', { title: intro ? tr('📊 사용 통계가 생겼어요') : tr('📊 지난주 사용 통계'), body, share: !intro });
     store.set({ statsHintIntro: true, statsHintWeek: weekKey() });
   } catch (e) {
     logErr('stats-hint', String((e && e.message) || e));
@@ -723,7 +758,7 @@ async function maybeStatsHint() {
     statsHintBusy = false;
   }
 }
-ipcMain.on('open-stats', () => openStatsWindow());
+ipcMain.on('open-stats', (_e, opts) => openStatsWindow(opts && opts.share === 7 ? 7 : null));
 
 // ── 크기 조절 창 (슬라이더) ──
 let scaleWin = null;
