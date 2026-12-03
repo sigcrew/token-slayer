@@ -153,6 +153,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.os }}
+          # publish가 같은 실행에서 내려받는 중간 파일만 하루 보관한다.
+          retention-days: 1
           if-no-files-found: error
           path: |
             dist/*.dmg
