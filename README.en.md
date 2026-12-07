@@ -97,14 +97,14 @@ Only services you **actually used in the last 30 days** get a gauge automaticall
 
 - Heroes grow as you use your limits. Longer windows are worth more XP per 1%: **5-hour 100 · weekly 400 · monthly 1,500**. Cumulative XP to reach level L is `500 × L × (L−1)`.
 - **BURNING TIME 🔥**: near a reset with lots left. Using it then gives **double XP**. Weekly: within 12 h of reset and ≥ 20% left. Monthly (Cursor): within 3 days and ≥ 20% left.
-- **67 achievements** across Growth, Usage, Time & Streaks, GAME OVER, Use It All, Waste Badges, BURNING TIME, Bond, Style & Records, plus hidden ones. See them under **Achievements** in the tray menu.
+- **68 achievements** across Growth, Usage, Time & Streaks, GAME OVER, Use It All, Waste Badges, BURNING TIME, Bond, Style & Records, plus hidden ones. See them under **Achievements** in the tray menu.
 - **Click the hero** for reactions; click five times in two seconds and it gets angry.
 - **Weekly record card**: tray menu → **Make this week's record card** saves a pixel-style PNG to Downloads and copies it to the clipboard.
 - **Usage stats**: tray menu → **Usage stats…** shows token usage for the last 7 days, 30 days or all time, a 6-month heatmap, usage by agent, model, project, hour and weekday, and your biggest day and longest conversation. Shares leave out cache reads by default (a button includes them). **Share card** saves a pixel-style PNG (no project names) to Downloads and copies it to the clipboard.
 
 ## Customization packs
 
-Under **Customize** you can pick a hero class, enemies, rest scene and backdrop for each service. **Apply a series** dresses everything in one of seven worlds: 🎌 Japan · 🐯 Korea · 🔥 Overtime Hell · 🏰 Dungeon · 🎃 Halloween · 🌃 Cyber · ☕ Dev Life.
+Under **Customize** you can pick a hero class, enemies, rest scene and backdrop for each service. **Apply a series** dresses everything in one of eight worlds: 🎌 Japan · 🐯 Korea · 🔥 Overtime Hell · 🏰 Dungeon · 🎃 Halloween · 🎄 Christmas · 🌃 Cyber · ☕ Dev Life. In December it snows on every backdrop, and on Christmas (Dec 24–25) the heroes wear Santa hats (turn off with **Seasonal effects** in the tray menu).
 
 | Kind | Free | Premium |
 |---|---|---|

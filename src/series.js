@@ -7,6 +7,7 @@ const SERIES = [
   { id: 'halloween', icon: '🎃', name: '할로윈', backdrop: ['graveyard', 'pumpkins'], enemies: ['ghosts', 'treats'], rest: ['jacklantern'], heroes: ['witch', 'vampire', 'skeleton'] },
   { id: 'korea', icon: '🐯', name: '한국풍', backdrop: ['gyeongbok', 'autumntemple'], enemies: ['gwisin'], rest: ['jeongja'], heroes: ['musa', 'dokkaebi', 'gumiho'] },
   { id: 'cyber', icon: '🌃', name: '사이버', backdrop: ['cyber', 'serverroom', 'terminal'], enemies: ['attacks'], rest: ['nightdesk'], heroes: ['hacker', 'android'] },
+  { id: 'christmas', icon: '🎄', name: '크리스마스', backdrop: ['snowvillage', 'snowfield'], enemies: ['naughty', 'snowballs'], rest: ['fireplace'], heroes: ['santa', 'snowman', 'reindeer'] },
   { id: 'devlife', icon: '☕', name: '개발자 일상', backdrop: ['pangyo'], enemies: ['mergequeue', 'commits'], rest: ['subway', 'coffee'], heroes: ['developer'] },
 ];
 

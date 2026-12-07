@@ -31,7 +31,16 @@
     const skins = {};
     for (const [id, packId] of Object.entries(settings.skins || {})) skins[id] = resolveHero(findPack('hero', packId));
     scene.setTheme({ skins, enemies: findPack('enemies', settings.enemyTheme), rest: findPack('rest', settings.restTheme), backdrop: findPack('backdrop', settings.backdropTheme) });
+    applySeason();
   }
+  // 시즌 연출: 12월엔 눈, 12월 24·25일엔 산타 모자 (메뉴에서 끌 수 있음). 날짜가 바뀌는 것도 따라가도록 10분마다 다시 확인
+  function applySeason() {
+    const d = new Date(), on = settings.seasonFx !== false && d.getMonth() === 11;
+    const bd = findPack('backdrop', settings.backdropTheme);
+    // 이미 눈이 내리는 크리스마스 배경에는 겹쳐 뿌리지 않는다
+    scene.setSeason({ snow: on && !(bd && bd.series === '크리스마스'), hat: on && (d.getDate() === 24 || d.getDate() === 25) });
+  }
+  setInterval(applySeason, 600e3);
   let realData = null;
   let lastMetrics = null;
   let devOpen = false; // 미리보기(?open=1)에서만 패널을 계속 열어 둠
@@ -457,6 +466,15 @@
   if (bridge.onStatsHint) bridge.onStatsHint((h) => showToast(
     `${closeBtn()}<b>${esc(h.title)}</b><br><span>${esc(h.body)}</span>${h.share ? `<br>${shareBtn()}` : ''}`,
     { ms: 10000, onClick: (e) => bridge.openStats && bridge.openStats(e.target.closest('.share') ? { share: 7 } : null) },
+  ));
+  // 시즌 안내: 누르면 시즌 시리즈를 입히고, 이어지는 토스트의 '되돌리기'로 원래대로
+  if (bridge.onSeasonIntro) bridge.onSeasonIntro((h) => showToast(
+    `${closeBtn()}<b>${esc(h.title)}</b><br><span>${esc(h.body)}</span><br><button class="share" type="button">${esc(T('입혀 보기'))}</button>`,
+    { ms: 12000, onClick: () => bridge.applySeasonSeries() },
+  ));
+  if (bridge.onSeriesApplied) bridge.onSeriesApplied((h) => showToast(
+    `${closeBtn()}<b>${esc(h.title)}</b><br><span>${esc(h.body)}</span><br><button class="share" type="button">${esc(T('되돌리기'))}</button>`,
+    { ms: 10000, onClick: (e) => { if (e.target.closest('.share')) bridge.undoSeries(); } },
   ));
   if (bridge.onMakeAchCard) bridge.onMakeAchCard((payload) => {
     try { bridge.achCardDone(payload.id, window.renderAchCard(payload, packs.map((p) => (p.type === 'hero' ? resolveHero(p) : p)))); } catch (e) { console.error(e); }

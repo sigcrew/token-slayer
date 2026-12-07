@@ -1,0 +1,106 @@
+{
+  "id": "snowvillage",
+  "type": "backdrop",
+  "name": "눈 내리는 마을",
+  "tier": "premium",
+  "unlockLevel": 50,
+  "series": "크리스마스",
+  "sky": [
+    "#0B1430",
+    "#1E2F5C",
+    "#3D5A8A"
+  ],
+  "floor": {
+    "color": "#DDE8FA",
+    "edge": "#FFFFFF"
+  },
+  "props": [
+    {
+      "grid": [
+        "...SSSS...",
+        "..SSSSSS..",
+        ".SSSSSSSS.",
+        "SSSSSSSSSS",
+        ".bbbbbbbb.",
+        ".byybbbbb.",
+        ".byybbddb.",
+        ".bbbbbddb.",
+        ".bbbbbddb."
+      ],
+      "palette": {
+        "S": "#F4F8FF",
+        "b": "#7A4A2A",
+        "y": "#FFD166",
+        "d": "#4A2C18"
+      },
+      "x": -64,
+      "dy": 0,
+      "s": 2,
+      "lanes": [
+        0
+      ]
+    },
+    {
+      "grid": [
+        "....Y....",
+        "...YgY...",
+        "...ggg...",
+        "..gRggg..",
+        "..ggggB..",
+        ".ggYgggg.",
+        ".gggggRg.",
+        "ggBggggYg",
+        "ggggggggg",
+        "....t....",
+        "....t...."
+      ],
+      "palette": {
+        "g": "#1F7A4A",
+        "Y": "#FFD166",
+        "R": "#FF4D5A",
+        "B": "#5AB8FF",
+        "t": "#5E3A1A"
+      },
+      "x": -30,
+      "dy": 0,
+      "s": 2,
+      "lanes": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "glows": [
+    {
+      "x": -54,
+      "dy": -10,
+      "color": "#FFD166",
+      "r": 16,
+      "a": 0.18,
+      "speed": 3
+    },
+    {
+      "x": -22,
+      "dy": -22,
+      "color": "#FFE066",
+      "r": 12,
+      "a": 0.2,
+      "speed": 6
+    }
+  ],
+  "particles": {
+    "kind": "fall",
+    "count": 26,
+    "colors": [
+      "#FFFFFF",
+      "#E3EEFF",
+      "#C9DBF5"
+    ],
+    "size": 2,
+    "speed": 11,
+    "drift": 8,
+    "sway": 1.2
+  },
+  "veil": 0.1
+}

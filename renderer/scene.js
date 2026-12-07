@@ -126,7 +126,7 @@
     fatal: ['BUG', '429', 'ERR'],
   };
   const DEFAULT_REST = { id: 'campfire', frames: FLAME.map((f) => [...f, 'BbbbB', '.BbB.']), palette: FIRE, glow: '#FF9F1C', embers: true };
-  const RANGED = { staff: true, bow: true, shuriken: true, terminal: true, raygun: true, claw: true, keyboard: true, pistol: true, bone: true, bats: true, flask: true, foxfire: true, duck: true };
+  const RANGED = { staff: true, bow: true, shuriken: true, terminal: true, raygun: true, claw: true, keyboard: true, pistol: true, bone: true, bats: true, flask: true, foxfire: true, duck: true, gift: true, snowball: true };
   // 뼈다귀: 양 끝에 둥근 마디가 두 개씩 달린 하얀 뼈. 방향 4가지(가로 · \ · 세로 · /)로 돌려 가며 던진다
   const BW = '#FFFFFF', BS = '#C9CFE0';
   const boneCells = (pts) => pts.map(([x, y, shade]) => [x, y, shade ? BS : BW]);
@@ -173,7 +173,18 @@
       cells(['.....', '.YYYK', 'YYYYO', 'yYYy.']),
     ];
   })();
-  const SHOT_SPEED = { staff: 220, raygun: 520, pistol: 420, bone: 150, bats: 240, flask: 190, foxfire: 230, duck: 170 }; // 그 밖의 원거리 탄은 300
+  // 산타의 선물상자: 금빛 리본을 두른 빨간 상자 (빙글 돌며 날아감)
+  const GIFT = (() => {
+    const R = '#D7263D', r = '#A3172B', Y = '#FFD166', y = '#E0A800';
+    const cells = (rows) => { const out = []; rows.forEach((row, yy) => [...row].forEach((ch, x) => { const m = { R, r, Y, y }[ch]; if (m) out.push([x, yy, m]); })); return out; };
+    return [
+      cells(['.Y.Y', 'RRYR', 'YYYY', 'RRYr', 'rrYr']),
+      cells(['Y.Y.', 'RYRR', 'YYYY', 'RYrr', 'rYrr']),
+    ];
+  })();
+  // 눈사람의 눈덩이
+  const SNOWBALL = [[1, 0, '#FFFFFF'], [0, 1, '#FFFFFF'], [1, 1, '#FFFFFF'], [2, 1, '#E3EEFF'], [1, 2, '#C9DBF5'], [2, 2, '#C9DBF5'], [0, 2, '#E3EEFF']];
+  const SHOT_SPEED = { staff: 220, raygun: 520, pistol: 420, bone: 150, bats: 240, flask: 190, foxfire: 230, duck: 170, gift: 160, snowball: 260 }; // 그 밖의 원거리 탄은 300
 
   function hex2rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   const darken = (hex, f) => { const [r, g, b] = hex2rgb(hex); return `rgb(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)})`; };
@@ -254,7 +265,56 @@
       this.restTheme = DEFAULT_REST;
       this.backdrop = null;
       this.skins = {};
+      this.season = { snow: false, hat: false };
+      this.flakes = [];
       this.resize();
+    }
+
+    // 시즌 연출: snow(위젯 전체에 내리는 눈) · hat(용사 머리에 산타 모자)
+    setSeason(s) {
+      this.season = { snow: !!(s && s.snow), hat: !!(s && s.hat) };
+      if (!this.season.snow) this.flakes = [];
+    }
+
+    updateSnow(dt) {
+      if (!this.season.snow) return;
+      const { w, h } = this;
+      const want = Math.round((w * h) / 1400);
+      while (this.flakes.length < want) this.flakes.push({ x: Math.random() * w, y: Math.random() * h, vy: 6 + Math.random() * 8, ph: Math.random() * 6.3, big: Math.random() < 0.3 });
+      if (this.flakes.length > want) this.flakes.length = want;
+      for (const f of this.flakes) {
+        f.y += f.vy * dt;
+        f.x += Math.sin(this.time * 1.3 + f.ph) * 6 * dt;
+        if (f.y > h - 2) { f.y = 1; f.x = Math.random() * w; }
+        if (f.x < 1) f.x = w - 2; else if (f.x > w - 1) f.x = 2;
+      }
+    }
+
+    drawSnow() {
+      if (!this.season.snow) return;
+      this.ctx.globalAlpha = 0.75;
+      for (const f of this.flakes) this.px(Math.round(f.x), Math.round(f.y), f.big ? 2 : 1, f.big ? 2 : 1, '#FFFFFF');
+      this.ctx.globalAlpha = 1;
+    }
+
+    // 산타 모자: 그림의 맨 윗줄에 얹는다 (산타 · 날아다니는 용사는 빼고)
+    santaHat(hr, ox, oy) {
+      const sk = hr.skin;
+      if (!sk || sk.id === 'santa') return;
+      const g = sk.grid || [];
+      const n = g.length || 12;
+      // 깃털 · 뿔 · 안테나처럼 가는 끝이 아니라 머리 폭이 넓어지는 줄에 얹는다
+      let top = g.findIndex((r) => r.replace(/\./g, '').length >= (n * 5) / 12);
+      if (top < 0) top = 0;
+      const t = Math.floor((top * 12) / n);
+      const R = '#D7263D', r = '#A3172B', W = '#FFFFFF', H = '#F4F6FF';
+      const sw = Math.floor(hr.time * 2) % 2;
+      this.dots([
+        [8 + sw, t - 2, W],
+        [6, t - 2, R], [7, t - 2, r],
+        [4, t - 1, R], [5, t - 1, R], [6, t - 1, R], [7, t - 1, r],
+        [3, t, H], [4, t, H], [5, t, H], [6, t, H], [7, t, H], [8, t, H],
+      ], ox, oy, {});
     }
 
     // 꾸미기: { skins: { 서비스id: 용사팩 }, enemies: 적팩, rest: 휴식팩 }
@@ -437,6 +497,7 @@
     update(dt) {
       this.time += dt;
       if (this.backdrop) this.backdrop.update(dt, this.backdropGeom());
+      this.updateSnow(dt);
       this.heroes.forEach((h, i) => this.updateHero(h, i, dt));
     }
 
@@ -525,7 +586,7 @@
           // 원거리: 마법탄 · 화살 · 수리검을 쏜다
           e.targeted = true;
           h.swingT = 0.3;
-          h.shots.push({ x: wpn === 'bone' || wpn === 'flask' ? heroX + 6 : heroX + 13 * PX, y: wpn === 'bone' || wpn === 'flask' ? ground - 8 * PX - this.flyLift(h) : ground - 9 * PX, target: e, kind: wpn, t: 0, letter: wpn === 'keyboard' ? 'QWERTYUASDFGHZXCVB'[Math.floor(Math.random() * 18)] : null });
+          h.shots.push({ x: wpn === 'bone' || wpn === 'flask' || wpn === 'gift' ? heroX + 6 : heroX + 13 * PX, y: wpn === 'bone' || wpn === 'flask' || wpn === 'gift' ? ground - 8 * PX - this.flyLift(h) : ground - 9 * PX, target: e, kind: wpn, t: 0, letter: wpn === 'keyboard' ? 'QWERTYUASDFGHZXCVB'[Math.floor(Math.random() * 18)] : null });
         }
       }
       for (const sh of h.shots) {
@@ -691,6 +752,7 @@
       this.frameBox(0, 0, w, h);
       ctx.globalAlpha = 1;
       if (this.backdrop) this.backdrop.draw(ctx, this.backdropGeom());
+      this.drawSnow();
       this.heroes.forEach((hero, i) => {
         if (i > 0) for (let x = 10; x < w - 10; x += 4) this.px(x, this.laneTop(i), 2, 1, 'rgba(255,255,255,0.10)');
         this.drawLane(hero, i);
@@ -810,6 +872,7 @@
         const fl = sk.faces || {};
         this.dotsHi(fl[mode] || fl.fight || [], ox, oy, pal, PX, sk.grid.length);
         if (ex.length) this.extrasFront(hr, ox, oy, ex);
+        if (this.season.hat) this.santaHat(hr, ox, oy);
         if (sk.fx && sk.fx.glitch) this.glitch(hr, ox, oy);
         return;
       }
@@ -817,6 +880,7 @@
       if (sk.face) face = this.styleFace(face, mode, sk.face);
       this.dots(sk.faceNoMouth ? face.filter(([, y]) => y !== 9) : face, ox, oy, pal);
       if (ex.length) this.extrasFront(hr, ox, oy, ex);
+      if (this.season.hat) this.santaHat(hr, ox, oy);
       if (sk.fx && sk.fx.glitch) this.glitch(hr, ox, oy);
     }
 
@@ -1089,6 +1153,7 @@
       if (w === 'trident') return this.trident(hx, hy, a);
       if (w === 'hammer') return this.hammer(hx, hy, a);
       if (w === 'ladle') return this.ladle(hx, hy, a);
+      if (w === 'candycane') return this.candycane(hx, hy, a);
       if (w === 'axe') return this.axe(hx, hy, a);
       if (w === 'scythe') return this.scythe(hx, hy, a);
       if (w === 'dagger') return this.dagger(hx, hy, a);
@@ -1139,6 +1204,23 @@
         const f = casting ? 0 : Math.floor(hr.time * 3) % 2;
         this.dots(BAT[f], hx - PX, casting ? y0 - 2 * PX : y0, {});
         if (casting) this.dots(BAT[1], hx + 3 * PX, y0 - 4 * PX, {}, 2);
+        return;
+      }
+      if (w === 'gift') {
+        // 선물상자: 평소엔 손에 얹어 들고, 던질 때 머리 위로 들어 올렸다가 앞으로 던진다 (날아간 상자는 투사체가 그림)
+        const y0 = hy - 4 * PX;
+        if (!casting) { this.dots(GIFT[0], hx - PX, y0 + (Math.floor(hr.time * 3) % 2 ? 0 : 1), {}); return; }
+        const k = Math.min(1, Math.max(0, 1 - hr.swingT / 0.3));
+        if (k < 0.4) this.dots(GIFT[0], hx - 2 * PX, y0 - 4 * PX, {});
+        else if (k < 0.75) this.dots(GIFT[1], hx + 2 * PX, y0 - 3 * PX, {});
+        return;
+      }
+      if (w === 'snowball') {
+        // 눈덩이: 손에 쥐고 있다가 휙 던진다
+        const y0 = hy - 2 * PX;
+        if (!casting) { this.dots(SNOWBALL, hx, y0, {}); return; }
+        const k = Math.min(1, Math.max(0, 1 - hr.swingT / 0.3));
+        if (k < 0.5) this.dots(SNOWBALL, hx - PX, y0 - 3 * PX, {});
         return;
       }
       if (w === 'bone') {
@@ -1207,6 +1289,14 @@
       for (let i = 1; i <= len; i++) this.px(hx + cx * i * PX, hy + sy * i * PX, PX, PX, '#9AA3B8');
       for (const k of [-1, 1]) this.px(hx + cx * (len + 1) * PX + gx * k * PX, hy + sy * (len + 1) * PX + gy * k * PX, PX, PX, '#C9D2E3');
       for (const k of [-1, 0, 1]) this.px(hx + cx * (len + 2) * PX + gx * k * PX, hy + sy * (len + 2) * PX + gy * k * PX, PX, PX, k === 0 ? '#D96B3A' : '#C9D2E3');
+    }
+
+    // 지팡이 사탕: 빨강 · 하양 줄무늬 자루 끝이 갈고리처럼 휘어 있다
+    candycane(hx, hy, a, len = 7) {
+      const cx = Math.cos(a), sy = Math.sin(a), gx = -sy, gy = cx;
+      const cell = (i, k, n) => this.px(hx + cx * i * PX + gx * k * PX, hy + sy * i * PX + gy * k * PX, PX, PX, n % 2 ? '#D7263D' : '#FFFFFF');
+      for (let i = 1; i <= len; i++) cell(i, 0, i);
+      [[len + 1, 0], [len + 2, 1], [len + 2, 2], [len + 1, 3], [len, 3]].forEach(([i, k], n) => cell(i, k, len + 1 + n));
     }
 
     // 도끼: 갈색 자루 끝에 한쪽으로 크게 벌어진 날
@@ -1288,6 +1378,9 @@
       if (w === 'club') return this.club(x, ground - 1, -Math.PI / 2, 7);
       if (w === 'trident') return this.trident(x, ground - 1, -Math.PI / 2, 9);
       if (w === 'ladle') return this.ladle(x, ground - 1, -Math.PI / 2, 8);
+      if (w === 'candycane') return this.candycane(x, ground - 1, -Math.PI / 2, 7);
+      if (w === 'gift') { this.dots(GIFT[0], x - PX, ground - 5 * PX, {}); return; }
+      if (w === 'snowball') { this.dots([...SNOWBALL, ...SNOWBALL.map(([dx, dy, c]) => [dx + 2, dy, c])], x - PX, ground - 3 * PX, {}); return; }
       if (w === 'axe') return this.axe(x, ground - 1, -Math.PI / 2, 7);
       if (w === 'scythe') return this.scythe(x, ground - 1, -Math.PI / 2, 9);
       if (w === 'dagger') return this.dagger(x, ground - 1, -Math.PI / 2);
@@ -1362,6 +1455,18 @@
             const dy = Math.sin(sh.t * 11 + i * 2.1) * 5;
             this.dots(BAT[(flap + i) % 2], sh.x - i * 10 - 6, sh.y - 6 + i * 6 + dy, {}, 2);
           }
+        } else if (sh.kind === 'gift') {
+          // 선물상자: 손을 떠난 뒤(0.22초) 통통 튀듯 날아가고 금빛 반짝이가 뒤에 남음
+          if (sh.t >= 0.22) {
+            this.ctx.globalAlpha = 0.5;
+            for (let i = 1; i <= 3; i++) this.px(sh.x - i * 7, sh.y + Math.sin(sh.t * 16 + i) * 3, 2, 2, i % 2 ? '#FFD166' : '#FFFFFF');
+            this.ctx.globalAlpha = 1;
+            this.dots(GIFT[Math.floor(sh.t * 8) % 2], sh.x - 4, sh.y - 6 - Math.abs(Math.sin(sh.t * 8)) * 4, {}, 2);
+          }
+        } else if (sh.kind === 'snowball') {
+          // 눈덩이: 하얀 꼬리를 끌며 곧게 날아감
+          this.ctx.globalAlpha = 0.35; this.px(sh.x - 12, sh.y, 12, 2, '#E3EEFF'); this.ctx.globalAlpha = 1;
+          this.dots(SNOWBALL, sh.x - 3, sh.y - 3, {}, 2);
         } else if (sh.kind === 'bone') {
           // 뼈다귀: 손을 떠난 뒤(0.22초) 빙글빙글 돌며 날아가고 하얀 꼬리가 남음
           if (sh.t >= 0.22) {

@@ -1,0 +1,51 @@
+{
+  "id": "fireplace",
+  "type": "rest",
+  "name": "벽난로",
+  "tier": "premium",
+  "unlockLevel": 52,
+  "series": "크리스마스",
+  "glow": "#FF9F3A",
+  "embers": true,
+  "frames": [
+    [
+      "MMMMMMMMM",
+      ".bbbbbbb.",
+      ".bkkkkkb.",
+      ".bkkykkb.",
+      ".bkyfykb.",
+      ".bfrfrfb.",
+      ".bLLLLLb.",
+      "bbbbbbbbb"
+    ],
+    [
+      "MMMMMMMMM",
+      ".bbbbbbb.",
+      ".bkkkkkb.",
+      ".bkykkkb.",
+      ".bkfyfkb.",
+      ".bfrrffb.",
+      ".bLLLLLb.",
+      "bbbbbbbbb"
+    ],
+    [
+      "MMMMMMMMM",
+      ".bbbbbbb.",
+      ".bkkkkkb.",
+      ".bkkkykb.",
+      ".bkyffkb.",
+      ".bffrfrb.",
+      ".bLLLLLb.",
+      "bbbbbbbbb"
+    ]
+  ],
+  "palette": {
+    "M": "#E9DDCB",
+    "b": "#A8473A",
+    "k": "#1A1214",
+    "y": "#FFE066",
+    "f": "#FF9F1C",
+    "r": "#FF4D2E",
+    "L": "#6B4A2A"
+  }
+}

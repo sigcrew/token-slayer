@@ -1,0 +1,439 @@
+{
+ "id": "reindeer",
+ "type": "hero",
+ "name": "루돌프",
+ "tier": "premium",
+ "unlockLevel": 55,
+ "series": "크리스마스",
+ "weapon": "candycane",
+ "faceNoMouth": true,
+ "grid": [
+  "a.a......a.a",
+  "aaa......aaa",
+  ".a.oooooo.a.",
+  "..aoeeeeoa..",
+  ".oeeeeeeeeo.",
+  "oEeeeeeeeeEo",
+  "oeewwwwwweeo",
+  "oewwwwwwwweo",
+  "oewwwwwwwweo",
+  "oswwwwwnnwso",
+  ".osssssssso.",
+  "..oooooooo.."
+ ],
+ "palette": {
+  "a": "#C9A27A",
+  "e": "#9A6A3F",
+  "E": "#7A5030",
+  "w": "#F3E2CC",
+  "s": "#D9C1A3",
+  "n": "#FF3B3B"
+ },
+ "fx": {
+  "kill": {
+   "kind": "petals",
+   "colors": [
+    "#FF3B3B",
+    "#FFFFFF",
+    "#FFD166"
+   ]
+  }
+ },
+ "hd": {
+  "grid": [
+   "Àa..Àa............Àa..Àa",
+   "ÀÁ..ÀÁ............ÀÁ..ÀÁ",
+   "ÀaÀÀaÁ............aaÀÀaÁ",
+   "aaaaÁ..............aaaaÁ",
+   ".aaÁ...oooooooooo...ÀaÁ.",
+   "..aÁ..oooÂÂÂÂÂeooo..ÀÁ..",
+   "...a.aoÂÂeeeeeeÂeoa.a...",
+   "....ÀaÂeeeeeeeeeeÂaa....",
+   "...oÂeeeeeeeeeeeeeeÃo...",
+   ".oooÂeeeeeeeeeeeeeeÃooo.",
+   "ooÄÄeeeeeeeeeeeeeeeeÄEoo",
+   "oÄEeeeeeeeeeeeeeeeeeeÅoo",
+   "oÂeeeeewwwwwwwwwweeeeÃoo",
+   "oÂeeewwwwwwwwwwwwwweeÃoo",
+   "oÂeeewwwwwwwwwwwwwweeÃoo",
+   "oÂeewwwwwwwwwwwwwwwweÃoo",
+   "oÂeewwwwwwwwwwwwwwwweÃoo",
+   "oÂeewwwwwwwwwwwwwwwweÃoo",
+   "ossswwwwwwwwwwwnnwwwssoo",
+   "oossswwwwwwwwwnnnnwssooo",
+   ".oossssssssssssssssssoo.",
+   "...osssssssssssssssoo...",
+   "...oooooooooooooooooo...",
+   "....oooooooooooooooo...."
+  ],
+  "faces": {
+   "fight": [
+    [
+     12,
+     14,
+     "o"
+    ],
+    [
+     13,
+     14,
+     "o"
+    ],
+    [
+     12,
+     15,
+     "o"
+    ],
+    [
+     13,
+     15,
+     "o"
+    ],
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     13,
+     16,
+     "o"
+    ],
+    [
+     12,
+     14,
+     "W"
+    ],
+    [
+     18,
+     14,
+     "o"
+    ],
+    [
+     19,
+     14,
+     "o"
+    ],
+    [
+     18,
+     15,
+     "o"
+    ],
+    [
+     19,
+     15,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     19,
+     16,
+     "o"
+    ],
+    [
+     18,
+     14,
+     "W"
+    ],
+    [
+     8,
+     17,
+     "H"
+    ],
+    [
+     9,
+     17,
+     "H"
+    ],
+    [
+     20,
+     17,
+     "H"
+    ],
+    [
+     21,
+     17,
+     "H"
+    ]
+   ],
+   "rest": [
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     13,
+     16,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     19,
+     16,
+     "o"
+    ],
+    [
+     8,
+     17,
+     "H"
+    ],
+    [
+     9,
+     17,
+     "H"
+    ],
+    [
+     20,
+     17,
+     "H"
+    ],
+    [
+     21,
+     17,
+     "H"
+    ]
+   ],
+   "hit": [
+    [
+     12,
+     14,
+     "o"
+    ],
+    [
+     14,
+     14,
+     "o"
+    ],
+    [
+     13,
+     15,
+     "o"
+    ],
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     14,
+     16,
+     "o"
+    ],
+    [
+     18,
+     14,
+     "o"
+    ],
+    [
+     20,
+     14,
+     "o"
+    ],
+    [
+     19,
+     15,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     20,
+     16,
+     "o"
+    ],
+    [
+     8,
+     17,
+     "H"
+    ],
+    [
+     9,
+     17,
+     "H"
+    ],
+    [
+     20,
+     17,
+     "H"
+    ],
+    [
+     21,
+     17,
+     "H"
+    ]
+   ],
+   "happy": [
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     13,
+     15,
+     "o"
+    ],
+    [
+     19,
+     15,
+     "o"
+    ],
+    [
+     14,
+     16,
+     "o"
+    ],
+    [
+     20,
+     16,
+     "o"
+    ],
+    [
+     8,
+     17,
+     "H"
+    ],
+    [
+     9,
+     17,
+     "H"
+    ],
+    [
+     20,
+     17,
+     "H"
+    ],
+    [
+     21,
+     17,
+     "H"
+    ]
+   ],
+   "tired": [
+    [
+     12,
+     15,
+     "o"
+    ],
+    [
+     13,
+     15,
+     "o"
+    ],
+    [
+     18,
+     15,
+     "o"
+    ],
+    [
+     19,
+     15,
+     "o"
+    ],
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     8,
+     17,
+     "H"
+    ],
+    [
+     9,
+     17,
+     "H"
+    ],
+    [
+     20,
+     17,
+     "H"
+    ],
+    [
+     21,
+     17,
+     "H"
+    ]
+   ],
+   "blink": [
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     13,
+     16,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     19,
+     16,
+     "o"
+    ],
+    [
+     8,
+     17,
+     "H"
+    ],
+    [
+     9,
+     17,
+     "H"
+    ],
+    [
+     20,
+     17,
+     "H"
+    ],
+    [
+     21,
+     17,
+     "H"
+    ]
+   ]
+  },
+  "palette": {
+   "À": "#d8bc9f",
+   "Á": "#ad8b69",
+   "Â": "#b69475",
+   "Ã": "#845b36",
+   "Ä": "#9f816a",
+   "Å": "#694529",
+   "Æ": "#ff7272",
+   "Ç": "#db3333",
+   "W": "#FFFFFF",
+   "H": "#FF9DA7",
+   "T": "#FF6F86",
+   "R": "#B03A2E",
+   "V": "#0E7A8A"
+  }
+ }
+}

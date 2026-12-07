@@ -28,4 +28,8 @@ contextBridge.exposeInMainWorld('slayerBridge', {
   onMakeStatsCard: on('make-stats-card'),
   onStatsHint: on('stats-hint'),
   onMakeAchCard: on('make-ach-card'),
+  applySeasonSeries: () => ipcRenderer.send('apply-season-series'),
+  undoSeries: () => ipcRenderer.send('undo-series'),
+  onSeasonIntro: on('season-intro'),
+  onSeriesApplied: on('series-applied'),
 });

@@ -1,0 +1,29 @@
+{
+  "id": "naughty",
+  "type": "enemies",
+  "name": "장난꾸러기 선물상자",
+  "tier": "premium",
+  "unlockLevel": 51,
+  "series": "크리스마스",
+  "texts": [
+    "COAL",
+    "NAUGHTY",
+    "TANGLE",
+    "SOCK",
+    "RECEIPT",
+    "OVERTIME",
+    "WRAPPING",
+    "LIGHTS"
+  ],
+  "colors": [
+    "#FF4D5A",
+    "#3DDC84",
+    "#FFD166",
+    "#F4F8FF",
+    "#5AB8FF"
+  ],
+  "fatal": [
+    "KRAMPUS",
+    "NO GIFTS"
+  ]
+}

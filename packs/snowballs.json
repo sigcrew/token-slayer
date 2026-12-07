@@ -1,0 +1,27 @@
+{
+  "id": "snowballs",
+  "type": "enemies",
+  "name": "눈싸움",
+  "tier": "free",
+  "series": "크리스마스",
+  "texts": [
+    "SNOW",
+    "SLUSH",
+    "ICE",
+    "FROST",
+    "SLEET",
+    "FLAKE",
+    "CHILL",
+    "ICICLE"
+  ],
+  "colors": [
+    "#FFFFFF",
+    "#CFE9FF",
+    "#9FD3FF",
+    "#E3EEFF"
+  ],
+  "fatal": [
+    "BLIZZARD",
+    "AVALANCHE"
+  ]
+}

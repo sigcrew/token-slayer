@@ -413,7 +413,7 @@ function sendSettings() {
   win.webContents.send('settings', {
     show: showMap(), demo: c.demo, clickThrough: c.clickThrough,
     skins: { ...DEFAULT_SKINS, ...(c.skins || {}) }, enemyTheme: c.enemyTheme || 'code', restTheme: c.restTheme || 'campfire', backdropTheme: c.backdropTheme || 'night', hpBasis: c.hpBasis || {}, heroRes: c.heroRes === 'hd' ? 'hd' : 'classic',
-    unlocked: unlocked(), lang: I18N.getLang(),
+    unlocked: unlocked(), lang: I18N.getLang(), seasonFx: c.seasonFx !== false,
     openPacks: packs.filter(packOpen).map((p) => `${p.type}:${p.id}`),
   });
 }
@@ -493,7 +493,7 @@ ipcMain.on('ready', () => {
   applyBounds();
   win.webContents.send('usage', usage.snapshot());
   // 켜고 1분 뒤(시작 알림들과 겹치지 않게), 그 뒤로 1시간마다 통계 안내를 띄울 때인지 본다
-  if (!statsHintTimer) { setTimeout(maybeStatsHint, 60e3); statsHintTimer = setInterval(maybeStatsHint, 3600e3); }
+  if (!statsHintTimer) { setTimeout(maybeSeasonIntro, 20e3); setTimeout(maybeStatsHint, 60e3); statsHintTimer = setInterval(maybeStatsHint, 3600e3); }
 });
 let statsHintTimer = null;
 
@@ -875,11 +875,41 @@ function customizeMenu() {
 function applySeries(sr) {
   const has = (type, id) => { const p = packs.find((x) => x.type === type && x.id === id); return !!p && packOpen(p); };
   const plan = planSeries(sr, has, { ...DEFAULT_SKINS, ...(cfg().skins || {}) }, usage.meta().map((m) => m.id));
-  if (!plan.changes) return;
+  if (!plan.changes) return plan;
   update(plan.patch);
   if (progress) { for (const v of Object.values({ ...DEFAULT_SKINS, ...(cfg().skins || {}) })) progress.addToSet('skinsTried', v); checkAchievements(); }
   if (plan.locked.length) notify(tr('{icon} {name} 시리즈 적용', { icon: sr.icon, name: tr(sr.name) }), tr('열려 있는 팩만 적용했어요. 잠긴 팩 {n}개는 레벨을 올리거나 프리미엄으로 열 수 있어요.', { n: plan.locked.length }));
+  return plan;
 }
+
+// 시즌 안내: 12월에 한 번, 위젯 위 토스트로 크리스마스 시리즈를 알린다.
+// 누르면 바로 입혀 보고, 이어서 뜨는 '되돌리기'로 원래 꾸미기로 돌아간다.
+let seasonUndo = null;
+function maybeSeasonIntro() {
+  const c = cfg(), d = new Date();
+  if (d.getMonth() !== 11 || c.seasonFx === false || c.xmasIntro === d.getFullYear()) return;
+  if (!win || win.isDestroyed() || !win.isVisible()) return;
+  win.webContents.send('season-intro', { title: tr('🎄 크리스마스 시리즈가 왔어요'), body: tr('산타 · 루돌프 · 눈사람. 눌러서 바로 입혀 보기') });
+  store.set({ xmasIntro: d.getFullYear() });
+}
+ipcMain.on('apply-season-series', () => {
+  const sr = SERIES.find((s) => s.id === 'christmas');
+  if (!sr) return;
+  const c = cfg();
+  const prev = { backdropTheme: c.backdropTheme, enemyTheme: c.enemyTheme, restTheme: c.restTheme, skins: { ...(c.skins || {}) } };
+  const plan = applySeries(sr);
+  if (!plan || !plan.changes) return;
+  seasonUndo = prev;
+  if (win && !win.isDestroyed()) win.webContents.send('series-applied', {
+    title: tr('🎄 크리스마스 입혔어요'),
+    body: plan.locked.length ? tr('잠긴 팩 {n}개는 레벨을 올리거나 프리미엄으로 열 수 있어요', { n: plan.locked.length }) : tr('메리 크리스마스!'),
+  });
+});
+ipcMain.on('undo-series', () => {
+  if (!seasonUndo) return;
+  update(seasonUndo);
+  seasonUndo = null;
+});
 
 // 프리미엄 팩 결제: 구매 페이지 열기 → 받은 키를 복사 → 메뉴에서 활성화
 function premiumMenu(open) {
@@ -902,7 +932,7 @@ async function activateFromClipboard() {
   const r = await license.activate(clipboard.readText());
   if (r.ok) {
     sendSettings(); buildMenu();
-    messageBox({ type: 'info', message: '프리미엄 팩이 열렸어요!', detail: '꾸미기 → 시리즈 적용에서 일본풍·한국풍·야근 지옥·던전·할로윈·사이버 세계관을 한 번에 입혀 보세요. 후원해 줘서 고마워요.' });
+    messageBox({ type: 'info', message: '프리미엄 팩이 열렸어요!', detail: '꾸미기 → 시리즈 적용에서 일본풍·한국풍·야근 지옥·던전·할로윈·크리스마스·사이버·개발자 일상 세계관을 한 번에 입혀 보세요. 후원해 줘서 고마워요.' });
   } else {
     messageBox({ type: 'warning', message: '잠금 해제에 실패했어요', detail: `${tr(r.message)}\n\n${tr('구매 후 받은 라이선스 키를 복사한 다음 다시 눌러 주세요.')}` });
   }
@@ -958,6 +988,7 @@ function buildMenu() {
     { label: '이번 주 기록 카드 만들기', click: () => makeCard() },
     { label: '사용 통계 보기…', click: () => openStatsWindow() },
     { label: '주간 통계 안내', type: 'checkbox', checked: c.statsHint !== false, click: (i) => { store.set({ statsHint: i.checked }); buildMenu(); } },
+    { label: '시즌 연출 (12월 눈 · 크리스마스 모자)', type: 'checkbox', checked: c.seasonFx !== false, click: (i) => { store.set({ seasonFx: i.checked }); sendSettings(); buildMenu(); } },
     { label: '클릭 통과 (마우스 무시)', type: 'checkbox', checked: c.clickThrough, click: (i) => { store.set({ clickThrough: i.checked }); setIgnore(); buildMenu(); } },
     { label: 'Claude 계정 로그인…', click: () => openLogin('claude') },
     { label: 'Claude 계정 로그아웃 (이 앱에서만)', click: async () => { await claudeWeb.logout(); usage.provider('claude').reader.orgId = null; usage.poll('claude'); } },

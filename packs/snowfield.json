@@ -1,0 +1,102 @@
+{
+  "id": "snowfield",
+  "type": "backdrop",
+  "name": "설원",
+  "tier": "free",
+  "series": "크리스마스",
+  "sky": [
+    "#1A2A4A",
+    "#4A6A9A",
+    "#A9C6E8"
+  ],
+  "floor": {
+    "color": "#EEF4FF",
+    "edge": "#FFFFFF"
+  },
+  "props": [
+    {
+      "grid": [
+        "...w...",
+        "..wGw..",
+        "..GGG..",
+        ".wGGGw.",
+        ".GGGGG.",
+        "wGGGGGw",
+        "GGGGGGG",
+        "...t..."
+      ],
+      "palette": {
+        "w": "#FFFFFF",
+        "G": "#2E6B4F",
+        "t": "#5E3A1A"
+      },
+      "x": -28,
+      "dy": 0,
+      "s": 3,
+      "lanes": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "grid": [
+        "...w...",
+        "..wGw..",
+        "..GGG..",
+        ".wGGGw.",
+        ".GGGGG.",
+        "wGGGGGw",
+        "GGGGGGG",
+        "...t..."
+      ],
+      "palette": {
+        "w": "#FFFFFF",
+        "G": "#3B7D5E",
+        "t": "#5E3A1A"
+      },
+      "x": -60,
+      "dy": 0,
+      "s": 2,
+      "lanes": [
+        0
+      ]
+    },
+    {
+      "grid": [
+        "...w...",
+        "..wGw..",
+        "..GGG..",
+        ".wGGGw.",
+        ".GGGGG.",
+        "wGGGGGw",
+        "GGGGGGG",
+        "...t..."
+      ],
+      "palette": {
+        "w": "#FFFFFF",
+        "G": "#2E6B4F",
+        "t": "#5E3A1A"
+      },
+      "x": -84,
+      "dy": 0,
+      "s": 2,
+      "lanes": [
+        0
+      ]
+    }
+  ],
+  "particles": {
+    "kind": "fall",
+    "count": 22,
+    "colors": [
+      "#FFFFFF",
+      "#E3EEFF"
+    ],
+    "size": 2,
+    "speed": 10,
+    "drift": 9,
+    "sway": 1.4
+  },
+  "veil": 0.08
+}

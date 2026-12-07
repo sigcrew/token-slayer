@@ -12,6 +12,7 @@ const DEFAULTS = {
   heroRes: 'classic',   // 용사 도트 해상도: 'classic'(12칸) | 'hd'(고해상도, 프리미엄)
   driver: 'min',        // 캐릭터 기준: 'min' 또는 서비스 id
   show: {},             // 서비스별 표시 여부 { claude: true, cursor: false, ... }
+  seasonFx: true,       // 시즌 연출: 12월엔 눈이 내리고, 크리스마스(24·25일)엔 용사가 산타 모자를 씀
   clickThrough: false,
   demo: false,
   visible: true,
