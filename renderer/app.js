@@ -465,7 +465,7 @@
   // 통계 안내 배너: 누르면 통계 창, '카드로 공유'는 지난 7일 카드까지, ×는 닫기만. 10초 뒤 저절로 사라짐
   if (bridge.onStatsHint) bridge.onStatsHint((h) => showToast(
     `${closeBtn()}<b>${esc(h.title)}</b><br><span>${esc(h.body)}</span>${h.share ? `<br>${shareBtn()}` : ''}`,
-    { ms: 10000, onClick: (e) => bridge.openStats && bridge.openStats(e.target.closest('.share') ? { share: 7 } : null) },
+    { ms: h.year ? 15000 : 10000, onClick: (e) => bridge.openStats && bridge.openStats(h.year ? { share: 'year' } : e.target.closest('.share') ? { share: 7 } : null) },
   ));
   // 시즌 안내: 누르면 시즌 시리즈를 입히고, 이어지는 토스트의 '되돌리기'로 원래대로
   if (bridge.onSeasonIntro) bridge.onSeasonIntro((h) => showToast(
@@ -486,7 +486,7 @@
   });
   // 통계 공유 카드
   if (bridge.onMakeStatsCard) bridge.onMakeStatsCard((payload) => {
-    try { bridge.statsCardDone(window.renderStatsCard(payload, packs.map((p) => (p.type === 'hero' ? resolveHero(p) : p)))); } catch (e) { console.error(e); }
+    try { bridge.statsCardDone((payload.kind === 'year' ? window.renderYearCard : window.renderStatsCard)(payload, packs.map((p) => (p.type === 'hero' ? resolveHero(p) : p)))); } catch (e) { console.error(e); }
   });
 
   // 패널의 "N분 후 리셋" 표시를 주기적으로 갱신

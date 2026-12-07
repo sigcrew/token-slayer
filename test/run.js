@@ -326,6 +326,11 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
       const s7 = st.summarize(big, { days: 7, now });
       assert.strictEqual(s7.topSession.tokens, 10); assert.strictEqual(s7.longestSession === null || s7.longestSession.tokens === 10, true);
       assert.strictEqual(s7.totals.tokens, 10);
+      // 연말 결산: from ~ until 구간만 (그 전 · 그 뒤 기록은 빠짐)
+      const yr = st.summarize(big, { from: now - 30 * 86400e3, until: now - 10 * 86400e3, now: now - 10 * 86400e3 - 1 });
+      assert.strictEqual(yr.totals.tokens, 1000);
+      assert.strictEqual(yr.activeDays, 1);
+      assert.strictEqual(Object.values(yr.heat.values).reduce((a, v) => a + v, 0), 1000, '결산 히트맵에도 구간 밖은 빠짐');
       assert.strictEqual(s.streak.current, 1);
       assert.ok(!JSON.stringify(cache).includes('SECRET'), '대화 내용은 캐시에 남지 않음');
       // 이어 읽기: 파일 끝에 덧붙은 줄만 더해진다 (이미 센 응답을 다시 세지 않음)

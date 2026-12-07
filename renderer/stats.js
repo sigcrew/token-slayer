@@ -78,6 +78,46 @@
     } catch { $('#progress').textContent = T('카드를 만들지 못했어요'); }
     $('#share').disabled = false;
   });
+  // 연말 결산 카드: 그해 1월 1일부터(1월 14일까지는 지난해) 집계해서 한 장으로. 프로젝트 이름은 넣지 않는다
+  const now0 = new Date();
+  const YEAR = now0.getMonth() === 0 && now0.getDate() <= 14 ? now0.getFullYear() - 1 : now0.getFullYear();
+  $('#yearShare').textContent = T('🎁 {y} 결산 카드', { y: YEAR });
+  if (!bridge.card) $('#yearShare').hidden = true;
+  const dkey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  async function yearCard() {
+    const btn = $('#yearShare');
+    btn.disabled = true;
+    $('#progress').textContent = T('{y} 기록 모으는 중…', { y: YEAR });
+    try {
+      const r = await bridge.get({ year: YEAR });
+      const s = r && r.summary;
+      if (!s || !s.totals.tokens) { $('#progress').textContent = T('{y}년 기록이 없어요', { y: YEAR }); return; }
+      const agents = byAmt(s.byAgent), models = byAmt(s.byModel);
+      // 그해 안에서 가장 긴 연속 사용
+      let best = 0, run = 0, prev = null;
+      for (const d of s.daily.filter((x) => x.tokens > 0).map((x) => x.day)) {
+        const t = Date.parse(`${d}T12:00:00`);
+        run = prev != null && Math.round((t - prev) / 86400e3) === 1 ? run + 1 : 1;
+        best = Math.max(best, run); prev = t;
+      }
+      const end = new Date(Math.min(Date.now(), new Date(YEAR + 1, 0, 1).getTime() - 1));
+      const elapsed = Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) - new Date(YEAR, 0, 1)) / 86400e3) + 1;
+      const hour = s.byHour.indexOf(Math.max(...s.byHour));
+      const wd = s.byWeekday.indexOf(Math.max(...s.byWeekday));
+      const data = {
+        kind: 'year', year: YEAR, today: dkey(end), elapsed,
+        tokens: s.totals.tokens, noCache: s.totals.tokens - s.totals.cr, activeDays: s.activeDays, longest: best, sessions: s.sessions,
+        peakDay: s.peakDay, peakHour: hour, weekday: wd,
+        agents: agents.slice(0, 3).map((a) => ({ id: a.key, name: NAMES[a.key] || a.key, color: COLORS[a.key] || '#FFD166', tokens: amt(a) })),
+        model: models[0] ? { name: prettyModel(models[0].key), color: COLORS[models[0].agent] || '#FFD166' } : null,
+        heat: { values: s.heat.values },
+      };
+      const c = await bridge.card(data);
+      $('#progress').textContent = c && c.ok ? T('카드를 다운로드 폴더에 저장하고 클립보드에 복사했어요') : T('카드를 만들지 못했어요');
+    } catch { $('#progress').textContent = T('카드를 만들지 못했어요'); }
+    finally { btn.disabled = false; }
+  }
+  $('#yearShare').addEventListener('click', yearCard);
   bridge.onProgress(({ done, total }) => {
     const msg = T('기록 읽는 중… {n}%', { n: total ? Math.round((done / total) * 100) : 0 });
     $('#progress').textContent = msg;
@@ -235,6 +275,7 @@
     if (pendingShare === d && last && last.summary && days === d) { pendingShare = 0; $('#share').click(); }
   }
   const qShare = Number(new URLSearchParams(location.search).get('share'));
-  if (qShare === 7) autoShare(7); else load(false);
-  if (bridge.onShare) bridge.onShare((d) => { if (d === 7) autoShare(7); });
+  const qs = new URLSearchParams(location.search).get('share');
+  if (qShare === 7) autoShare(7); else load(false).then(() => { if (qs === 'year') yearCard(); });
+  if (bridge.onShare) bridge.onShare((d) => { if (d === 7) autoShare(7); else if (d === 'year') yearCard(); });
 })();

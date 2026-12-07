@@ -670,25 +670,31 @@ function refreshStats(force) {
 }
 ipcMain.handle('stats:get', async (_e, opts = {}) => {
   const c = await refreshStats(!!opts.refresh);
+  if (Number.isInteger(opts.year)) {
+    const from = new Date(opts.year, 0, 1).getTime(), until = new Date(opts.year + 1, 0, 1).getTime();
+    return { summary: statsLib.summarize(c, { from, until, now: Math.min(Date.now(), until - 1) }), scannedAt: c.at, files: Object.keys(c.files || {}).length };
+  }
   const days = Number.isFinite(opts.days) ? opts.days : 30;
   return { summary: statsLib.summarize(c, { days }), scannedAt: c.at, files: Object.keys(c.files || {}).length };
 });
 // 통계 공유 카드: 통계 창이 보낸 기간 요약을 위젯 창(도트 글꼴 · 용사 그림이 있는 곳)이 PNG로 그려서 돌려준다
-let statsCardWait = null;
+let statsCardWait = null, statsCardName = '';
 ipcMain.handle('stats:card', (_e, data) => new Promise((resolve) => {
   if (!win || win.isDestroyed() || !data) { resolve({ ok: false }); return; }
   if (statsCardWait) statsCardWait({ ok: false });
   const skins = { ...DEFAULT_SKINS, ...(cfg().skins || {}) };
   const top = Array.isArray(data.agents) && data.agents[0];
   statsCardWait = resolve;
-  win.webContents.send('make-stats-card', { ...data, hero: top ? { skin: skins[top.id] || 'knight', color: top.color } : null, openPacks: packs.filter(packOpen).map((p) => `${p.type}:${p.id}`) });
+  statsCardName = data.kind === 'year' && Number.isInteger(data.year) ? `token-slayer-${data.year}` : `token-slayer-stats-${progressStore.dayKey()}`;
+  const ach = progress ? { got: Object.keys(progress.achievements()).length, total: achievements.LIST.length } : null;
+  win.webContents.send('make-stats-card', { ...data, achievements: ach, hero: top ? { skin: skins[top.id] || 'knight', color: top.color } : null, openPacks: packs.filter(packOpen).map((p) => `${p.type}:${p.id}`) });
   setTimeout(() => { if (statsCardWait === resolve) { statsCardWait = null; resolve({ ok: false }); } }, 15000);
 }));
 ipcMain.on('stats-card-done', (_e, dataUrl) => {
   const done = statsCardWait; statsCardWait = null;
   try {
     const img = nativeImage.createFromDataURL(dataUrl);
-    const file = path.join(app.getPath('downloads'), `token-slayer-stats-${progressStore.dayKey()}.png`);
+    const file = path.join(app.getPath('downloads'), `${statsCardName || `token-slayer-stats-${progressStore.dayKey()}`}.png`);
     fs.writeFileSync(file, img.toPNG());
     clipboard.writeImage(img);
     if (progress) { progress.count('cards'); checkAchievements(); }
@@ -733,7 +739,20 @@ function openStatsWindow(share = null) {
 //  - 메뉴 '주간 통계 안내'를 끄면 더 띄우지 않는다. 이 컴퓨터에 Claude Code · Codex · Antigravity 기록이 없으면 띄우지 않는다
 const weekKey = (ms = Date.now()) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return statsLib.dayKey(d.getTime()); };
 let statsHintBusy = false;
+// 연말 결산 안내: 12월 20일 ~ 1월 14일에 한 번, 그해(1월이면 지난해) 결산 카드를 만들 수 있다고 알린다
+const cardYear = (d = new Date()) => (d.getMonth() === 0 && d.getDate() <= 14 ? d.getFullYear() - 1 : d.getFullYear());
+async function maybeYearHint() {
+  const c = cfg(), d = new Date(), y = cardYear(d);
+  if (!((d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 14))) return false;
+  if (c.statsHint === false || c.yearHint === y || !win || win.isDestroyed() || !win.isVisible()) return false;
+  if (!(await statsLib.listFiles()).length) return false;
+  if (!win || win.isDestroyed() || !win.isVisible()) return false;
+  win.webContents.send('stats-hint', { title: tr('🎁 {y} 결산 카드가 나왔어요', { y }), body: tr('올해 쓴 토큰 · 가장 바빴던 날 · 연속 기록을 카드 한 장으로. 눌러서 만들기'), year: y });
+  store.set({ yearHint: y });
+  return true;
+}
 async function maybeStatsHint() {
+  try { if (await maybeYearHint()) return; } catch (e) { logErr('year-hint', String((e && e.message) || e)); }
   const c = cfg();
   if (statsHintBusy || c.statsHint === false || !win || win.isDestroyed() || !win.isVisible()) return;
   const intro = !c.statsHintIntro;
@@ -758,7 +777,7 @@ async function maybeStatsHint() {
     statsHintBusy = false;
   }
 }
-ipcMain.on('open-stats', (_e, opts) => openStatsWindow(opts && opts.share === 7 ? 7 : null));
+ipcMain.on('open-stats', (_e, opts) => openStatsWindow(opts && (opts.share === 7 || opts.share === 'year') ? opts.share : null));
 
 // ── 크기 조절 창 (슬라이더) ──
 let scaleWin = null;

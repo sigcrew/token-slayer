@@ -224,9 +224,10 @@ const dayStart = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); retur
 const tot = (r) => r.in + r.out + r.cr + r.cw;
 
 // 히트맵은 고른 기간과 같은 범위 (전체면 처음 쓴 날부터)
-function summarize(cache, { days = 30, now = Date.now(), heatDays = days } = {}) {
-  const since = days ? dayStart(now) - (days - 1) * DAY : 0;
-  const heatSince = heatDays ? dayStart(now) - (heatDays - 1) * DAY : 0;
+// from · until(ms)을 주면 그 구간만 본다 (연말 결산: 1월 1일 ~ 다음 해 1월 1일 전)
+function summarize(cache, { days = 30, now = Date.now(), heatDays = days, from = null, until = null } = {}) {
+  const since = from != null ? from : days ? dayStart(now) - (days - 1) * DAY : 0;
+  const heatSince = from != null ? from : heatDays ? dayStart(now) - (heatDays - 1) * DAY : 0;
   const totals = { in: 0, out: 0, cr: 0, cw: 0, rs: 0, n: 0, tokens: 0 };
   const byAgent = {}, byModel = {}, byProject = {}, bySrc = {}, byDay = {}, heat = {}, byHour = new Array(24).fill(0), byWeekday = new Array(7).fill(0);
   const sessions = [];
@@ -239,6 +240,7 @@ function summarize(cache, { days = 30, now = Date.now(), heatDays = days } = {})
       const [h, model, project, src] = key.split('|');
       const t = Number(h);
       const tk = tot(r);
+      if (until != null && t >= until) continue;
       if (tk > 0) allDays.add(dayKey(t));
       if (t >= heatSince) heat[dayKey(t)] = (heat[dayKey(t)] || 0) + tk;
       if (t < since) continue;
