@@ -1,0 +1,29 @@
+{
+ "id": "ninjas",
+ "type": "enemies",
+ "name": "닌자 습격",
+ "tier": "premium",
+ "unlockLevel": 62,
+ "series": "일본풍",
+ "texts": [
+  "KUNAI",
+  "SHURIKEN",
+  "SMOKE",
+  "CALTROP",
+  "KAMA",
+  "FUMA",
+  "KUSARI",
+  "SCROLL"
+ ],
+ "colors": [
+  "#DDE3F0",
+  "#9AA3B8",
+  "#FF6B6B",
+  "#B98CFF",
+  "#FFC8DC"
+ ],
+ "fatal": [
+  "SHOGUN",
+  "RONIN"
+ ]
+}

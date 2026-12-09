@@ -1,0 +1,132 @@
+{
+ "id": "treasury",
+ "type": "backdrop",
+ "name": "보물 창고",
+ "tier": "premium",
+ "unlockLevel": 67,
+ "series": "던전",
+ "sky": [
+  "#1A1420",
+  "#2A1E2A",
+  "#3A2A26"
+ ],
+ "tile": {
+  "grid": [
+   "mmmmmmmm",
+   "bbbmbbbb",
+   "bbbmbbbb",
+   "mmmmmmmm",
+   "bbbbbbbm",
+   "bbbbbbbm"
+  ],
+  "palette": {
+   "b": "#2C2230",
+   "m": "#1C1620"
+  },
+  "s": 2
+ },
+ "floor": {
+  "color": "#3A2E2A",
+  "edge": "#7A5A2A"
+ },
+ "props": [
+  {
+   "grid": [
+    ".kkkkkkkkkk.",
+    "kbbbbbbbbbbk",
+    "kbgggggggggk",
+    "kkkkkyykkkkk",
+    "kbbbbyybbbbk",
+    "kbbbbbbbbbbk",
+    "kgbbbbbbbbgk",
+    "kkkkkkkkkkkk"
+   ],
+   "palette": {
+    "k": "#2A1810",
+    "b": "#7A4A22",
+    "g": "#D9A93A",
+    "y": "#FFE066"
+   },
+   "x": -40,
+   "dy": 0,
+   "s": 2
+  },
+  {
+   "grid": [
+    "....yy....",
+    "...yYyy...",
+    "..yyYyYy..",
+    ".yYyyyyYy.",
+    "yyyYyyYyyy"
+   ],
+   "palette": {
+    "y": "#FFD166",
+    "Y": "#D9A93A"
+   },
+   "x": -70,
+   "dy": 0,
+   "s": 2
+  },
+  {
+   "grid": [
+    "..yy..",
+    ".yYyy.",
+    "yyyYyy"
+   ],
+   "palette": {
+    "y": "#FFD166",
+    "Y": "#D9A93A"
+   },
+   "x": -16,
+   "dy": 0,
+   "s": 2
+  },
+  {
+   "grid": [
+    "..y..",
+    ".yoy.",
+    ".ooo.",
+    "..k..",
+    "..k..",
+    "..k.."
+   ],
+   "palette": {
+    "y": "#FFE066",
+    "o": "#FF9F1C",
+    "k": "#6B4A2A"
+   },
+   "x": -104,
+   "dy": -14,
+   "s": 2
+  }
+ ],
+ "glows": [
+  {
+   "x": -60,
+   "dy": -6,
+   "color": "#FFD166",
+   "r": 34,
+   "a": 0.22,
+   "speed": 4
+  },
+  {
+   "x": -109,
+   "dy": -30,
+   "color": "#FF9F1C",
+   "r": 24,
+   "a": 0.3,
+   "speed": 9
+  }
+ ],
+ "particles": {
+  "kind": "twinkle",
+  "count": 14,
+  "colors": [
+   "#FFE066",
+   "#FFFFFF",
+   "#FFD166"
+  ],
+  "size": 1
+ },
+ "veil": 0.1
+}

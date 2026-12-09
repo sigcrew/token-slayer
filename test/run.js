@@ -539,10 +539,10 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
     const freeOnly = (type, id) => byKey.get(`${type}:${id}`).tier !== 'premium';
     const p1 = planSeries(japan, freeOnly, {}, svc);
     assert.deepStrictEqual(p1.patch, { backdropTheme: 'cherry' }, '프리미엄이 잠겨 있으면 무료 벚꽃으로 맛보기');
-    assert.strictEqual(p1.open, 1); assert.strictEqual(p1.total, 6);
+    assert.strictEqual(p1.open, 1); assert.strictEqual(p1.total, 8);
     const all = () => true;
     const p2 = planSeries(japan, all, { claude: 'knight', codex: 'wizard', cursor: 'archer' }, svc);
-    assert.deepStrictEqual(p2.patch, { backdropTheme: 'shrine', enemyTheme: 'yokai', restTheme: 'lantern', skins: { claude: 'samurai', codex: 'ninja', cursor: 'archer' } }, '시리즈 용사는 서비스 순서대로, 남는 서비스는 그대로');
+    assert.deepStrictEqual(p2.patch, { backdropTheme: 'shrine', enemyTheme: 'yokai', restTheme: 'lantern', skins: { claude: 'samurai', codex: 'ninja', cursor: 'miko' } }, '시리즈 용사는 서비스 순서대로');
     assert.deepStrictEqual(p2.locked, []);
     const hell = SERIES.find((s) => s.id === 'hell');
     assert.strictEqual(planSeries(hell, all, {}, svc).patch.enemyTheme, 'legacy', '같은 종류 후보는 앞쪽부터');
@@ -572,6 +572,7 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
       dungeon: 10, graveyard: 11, shrine: 12, autumntemple: 13, monsters: 14, ghosts: 15, yokai: 16, gwisin: 17, lava: 18, jacklantern: 19, lantern: 20, jeongja: 21, torchcamp: 22, pumpkins: 23, cyber: 24, gyeongbok: 25, hotspring: 26, dokkaebi: 27, paladin: 28, musa: 29,
       legacy: 30, witch: 31, serverroom: 32, vampire: 33, samurai: 34, attacks: 35, demon: 36, nightdesk: 37, meeting: 38, hacker: 39, ninja: 40, gumiho: 41, mergequeue: 42, subway: 43, pangyo: 44, developer: 45, skeleton: 46, zombie: 47, rogue: 48, android: 49,
       snowvillage: 50, naughty: 51, fireplace: 52, santa: 53, snowman: 54, reindeer: 55,
+      miko: 56, bucho: 57, dwarf: 58, cyborg: 59, qa: 60, designer: 61, ninjas: 62, traps: 63, officials: 64, malware: 65, nightoffice: 66, treasury: 67, homeoffice: 68,
     });
   });
 
@@ -606,7 +607,7 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
     assert.ok(!validate({ id: 'e', type: 'enemies', name: 'e', texts: ['A'], memory: {} }), '용사 팩에만 쓸 수 있음');
   });
 
-  await t('꾸미기 팩: 기본 팩 72개 로드, 잘못된 사용자 팩은 무시', () => {
+  await t('꾸미기 팩: 기본 팩 85개 로드, 잘못된 사용자 팩은 무시', () => {
     const { loadPacks, validate } = require('../src/packs');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-'));
     fs.writeFileSync(path.join(dir, 'bad.json'), JSON.stringify({ id: 'x', type: 'hero', name: 'x', grid: ['...'] }));
@@ -617,7 +618,7 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
     const css = packs.find((p) => p.id === 'css');
     assert.strictEqual(css.tier, 'free', '내 팩은 항상 사용 가능');
     for (const p of packs.filter((p) => p.source === 'builtin')) assert.ok(validate(p), p.id);
-    assert.strictEqual(packs.filter((p) => p.source === 'builtin').length, 72);
+    assert.strictEqual(packs.filter((p) => p.source === 'builtin').length, 85);
     // 적 글자는 도트 글꼴에 있는 문자만 (없는 문자는 빈칸으로 보임)
     const src = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'scene.js'), 'utf8');
     const glyphs = new Set([' ', ...[...src.matchAll(/^\s*'(.)'\s*:/gm)].map((m) => m[1]), ...[...src.matchAll(/^\s*"(.)"\s*:/gm)].map((m) => m[1])]);

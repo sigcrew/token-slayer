@@ -1,14 +1,14 @@
 // 세계관 시리즈: 배경 · 적 · 쉬는 장면 · 용사를 한 번에 바꾸는 묶음.
 // 종류마다 "먼저 열려 있는 것"을 순서대로 골라 쓴다. 뒤쪽에 무료 팩을 두면 프리미엄이 잠겨 있어도 맛보기로 적용된다.
 const SERIES = [
-  { id: 'japan', icon: '🎌', name: '일본풍', backdrop: ['shrine', 'cherry'], enemies: ['yokai'], rest: ['lantern'], heroes: ['samurai', 'ninja'] },
-  { id: 'hell', icon: '🔥', name: '야근 지옥', backdrop: ['lava'], enemies: ['legacy', 'meeting'], rest: ['hotspring'], heroes: ['demon', 'zombie'] },
-  { id: 'dungeon', icon: '🏰', name: '던전', backdrop: ['dungeon'], enemies: ['monsters'], rest: ['torchcamp'], heroes: ['paladin', 'rogue'] },
+  { id: 'japan', icon: '🎌', name: '일본풍', backdrop: ['shrine', 'cherry'], enemies: ['yokai', 'ninjas'], rest: ['lantern'], heroes: ['samurai', 'ninja', 'miko'] },
+  { id: 'hell', icon: '🔥', name: '야근 지옥', backdrop: ['lava', 'nightoffice'], enemies: ['legacy', 'meeting'], rest: ['hotspring'], heroes: ['demon', 'zombie', 'bucho'] },
+  { id: 'dungeon', icon: '🏰', name: '던전', backdrop: ['dungeon', 'treasury'], enemies: ['monsters', 'traps'], rest: ['torchcamp'], heroes: ['paladin', 'rogue', 'dwarf'] },
   { id: 'halloween', icon: '🎃', name: '할로윈', backdrop: ['graveyard', 'pumpkins'], enemies: ['ghosts', 'treats'], rest: ['jacklantern'], heroes: ['witch', 'vampire', 'skeleton'] },
-  { id: 'korea', icon: '🐯', name: '한국풍', backdrop: ['gyeongbok', 'autumntemple'], enemies: ['gwisin'], rest: ['jeongja'], heroes: ['musa', 'dokkaebi', 'gumiho'] },
-  { id: 'cyber', icon: '🌃', name: '사이버', backdrop: ['cyber', 'serverroom', 'terminal'], enemies: ['attacks'], rest: ['nightdesk'], heroes: ['hacker', 'android'] },
+  { id: 'korea', icon: '🐯', name: '한국풍', backdrop: ['gyeongbok', 'autumntemple'], enemies: ['gwisin', 'officials'], rest: ['jeongja'], heroes: ['musa', 'dokkaebi', 'gumiho'] },
+  { id: 'cyber', icon: '🌃', name: '사이버', backdrop: ['cyber', 'serverroom', 'terminal'], enemies: ['attacks', 'malware'], rest: ['nightdesk'], heroes: ['hacker', 'android', 'cyborg'] },
   { id: 'christmas', icon: '🎄', name: '크리스마스', backdrop: ['snowvillage', 'snowfield'], enemies: ['naughty', 'snowballs'], rest: ['fireplace'], heroes: ['santa', 'snowman', 'reindeer'] },
-  { id: 'devlife', icon: '☕', name: '개발자 일상', backdrop: ['pangyo'], enemies: ['mergequeue', 'commits'], rest: ['subway', 'coffee'], heroes: ['developer'] },
+  { id: 'devlife', icon: '☕', name: '개발자 일상', backdrop: ['pangyo', 'homeoffice'], enemies: ['mergequeue', 'commits'], rest: ['subway', 'coffee'], heroes: ['developer', 'qa', 'designer'] },
 ];
 
 // 시리즈에 속한 모든 팩 [type, id]

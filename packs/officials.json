@@ -1,0 +1,29 @@
+{
+ "id": "officials",
+ "type": "enemies",
+ "name": "탐관오리",
+ "tier": "premium",
+ "unlockLevel": 64,
+ "series": "한국풍",
+ "texts": [
+  "TAX",
+  "BRIBE",
+  "LEVY",
+  "DECREE",
+  "GUARD",
+  "YANGBAN",
+  "SEAL",
+  "LEDGER"
+ ],
+ "colors": [
+  "#F2C14E",
+  "#D9381E",
+  "#E8EEF8",
+  "#9AA3B8",
+  "#8FD3FF"
+ ],
+ "fatal": [
+  "EXILE",
+  "PUNISH"
+ ]
+}

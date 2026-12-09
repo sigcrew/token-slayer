@@ -1,0 +1,417 @@
+{
+ "id": "cyborg",
+ "type": "hero",
+ "name": "사이보그",
+ "tier": "premium",
+ "unlockLevel": 59,
+ "series": "사이버",
+ "weapon": "katana",
+ "grid": [
+  "............",
+  "...oooooo...",
+  "..okkkkkko..",
+  ".okkkkkkkko.",
+  "okkkkkkkkkko",
+  "okkkkkkkkkko",
+  "occcccccccmo",
+  "owwwwwwwwmmo",
+  "owwwwwwwwmMo",
+  "oswwwwwwwmso",
+  ".osssssssso.",
+  "..oooooooo.."
+ ],
+ "palette": {
+  "k": "#2A2E45",
+  "m": "#9AA3B8",
+  "M": "#FF3B5C"
+ },
+ "face": {
+  "cheeks": false
+ },
+ "fx": {
+  "slash": true,
+  "kill": {
+   "kind": "bits",
+   "colors": [
+    "#FF3B5C",
+    "#22E6FF",
+    "#FFFFFF"
+   ]
+  }
+ },
+ "hd": {
+  "grid": [
+   "........................",
+   "........................",
+   ".......oooooooooo.......",
+   ".....oooÀÀÀÀÀÀÀkooo.....",
+   ".....oÀÀkkkkkkkkÀko.....",
+   "...ooÀkkkkkkkkkkkkkoo...",
+   "...oÀkkkkkkkkkkkkkkko...",
+   ".ooÀkkkkkkkkkkkkkkkkkoo.",
+   "ooÀkkkkkkkkkkkkkkkkkkkoo",
+   "oÀkkkkkkkkkkkkkkkkkkkÁoo",
+   "oÀkkkkkkkkkkkkkkkkkkkÁoo",
+   "oÀkkkkkkkkkkkkkkkkkkkÁoo",
+   "oĉccccccccccccccccccmÃoo",
+   "oĉcccccccccccccccccmmÃoo",
+   "owwwwwwwwwwwwwwwwwmmmÃoo",
+   "owwwwwwwwwwwwwwwwwmmmÃoo",
+   "owwwwwwwwwwwwwwwwwmmmÅoo",
+   "owwwwwwwwwwwwwwwwwmmMÅoo",
+   "osswwwwwwwwwwwwwwwmmssoo",
+   "oossswwwwwwwwwwwwwmssooo",
+   ".oossssssssssssssssssoo.",
+   "...osssssssssssssssoo...",
+   "...oooooooooooooooooo...",
+   "....oooooooooooooooo...."
+  ],
+  "faces": {
+   "fight": [
+    [
+     12,
+     14,
+     "o"
+    ],
+    [
+     13,
+     14,
+     "o"
+    ],
+    [
+     12,
+     15,
+     "o"
+    ],
+    [
+     13,
+     15,
+     "o"
+    ],
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     13,
+     16,
+     "o"
+    ],
+    [
+     12,
+     14,
+     "W"
+    ],
+    [
+     18,
+     14,
+     "o"
+    ],
+    [
+     19,
+     14,
+     "o"
+    ],
+    [
+     18,
+     15,
+     "o"
+    ],
+    [
+     19,
+     15,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     19,
+     16,
+     "o"
+    ],
+    [
+     18,
+     14,
+     "W"
+    ],
+    [
+     14,
+     18,
+     "o"
+    ],
+    [
+     15,
+     19,
+     "o"
+    ],
+    [
+     16,
+     19,
+     "o"
+    ],
+    [
+     17,
+     18,
+     "o"
+    ]
+   ],
+   "rest": [
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     13,
+     16,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     19,
+     16,
+     "o"
+    ],
+    [
+     14,
+     18,
+     "o"
+    ],
+    [
+     15,
+     19,
+     "o"
+    ],
+    [
+     16,
+     19,
+     "o"
+    ],
+    [
+     17,
+     18,
+     "o"
+    ]
+   ],
+   "hit": [
+    [
+     12,
+     14,
+     "o"
+    ],
+    [
+     14,
+     14,
+     "o"
+    ],
+    [
+     13,
+     15,
+     "o"
+    ],
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     14,
+     16,
+     "o"
+    ],
+    [
+     18,
+     14,
+     "o"
+    ],
+    [
+     20,
+     14,
+     "o"
+    ],
+    [
+     19,
+     15,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     20,
+     16,
+     "o"
+    ],
+    [
+     15,
+     19,
+     "o"
+    ],
+    [
+     16,
+     19,
+     "o"
+    ]
+   ],
+   "happy": [
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     13,
+     15,
+     "o"
+    ],
+    [
+     19,
+     15,
+     "o"
+    ],
+    [
+     14,
+     16,
+     "o"
+    ],
+    [
+     20,
+     16,
+     "o"
+    ],
+    [
+     14,
+     18,
+     "o"
+    ],
+    [
+     15,
+     19,
+     "o"
+    ],
+    [
+     16,
+     19,
+     "o"
+    ],
+    [
+     17,
+     18,
+     "o"
+    ]
+   ],
+   "tired": [
+    [
+     12,
+     15,
+     "o"
+    ],
+    [
+     13,
+     15,
+     "o"
+    ],
+    [
+     18,
+     15,
+     "o"
+    ],
+    [
+     19,
+     15,
+     "o"
+    ],
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     15,
+     19,
+     "T"
+    ],
+    [
+     16,
+     19,
+     "T"
+    ]
+   ],
+   "blink": [
+    [
+     12,
+     16,
+     "o"
+    ],
+    [
+     13,
+     16,
+     "o"
+    ],
+    [
+     18,
+     16,
+     "o"
+    ],
+    [
+     19,
+     16,
+     "o"
+    ],
+    [
+     14,
+     18,
+     "o"
+    ],
+    [
+     15,
+     19,
+     "o"
+    ],
+    [
+     16,
+     19,
+     "o"
+    ],
+    [
+     17,
+     18,
+     "o"
+    ]
+   ]
+  },
+  "palette": {
+   "À": "#666979",
+   "Á": "#24283b",
+   "Â": "#b6bdcc",
+   "Ã": "#848c9e",
+   "Ä": "#ff728a",
+   "Å": "#db334f",
+   "W": "#FFFFFF",
+   "H": "#FF9DA7",
+   "T": "#FF6F86",
+   "R": "#B03A2E",
+   "V": "#0E7A8A"
+  }
+ }
+}

@@ -1156,6 +1156,8 @@
       if (w === 'hammer') return this.hammer(hx, hy, a);
       if (w === 'ladle') return this.ladle(hx, hy, a);
       if (w === 'candycane') return this.candycane(hx, hy, a);
+      if (w === 'bugnet') return this.bugnet(hx, hy, a);
+      if (w === 'brush') return this.brush(hx, hy, a, 6, hr.swingT > 0);
       if (w === 'axe') return this.axe(hx, hy, a);
       if (w === 'scythe') return this.scythe(hx, hy, a);
       if (w === 'dagger') return this.dagger(hx, hy, a);
@@ -1293,6 +1295,25 @@
       for (const k of [-1, 0, 1]) this.px(hx + cx * (len + 2) * PX + gx * k * PX, hy + sy * (len + 2) * PX + gy * k * PX, PX, PX, k === 0 ? '#D96B3A' : '#C9D2E3');
     }
 
+    // 잠자리채(QA): 나무 자루 끝에 둥근 테와 하얀 그물
+    bugnet(hx, hy, a, len = 7) {
+      const cx = Math.cos(a), sy = Math.sin(a), gx = -sy, gy = cx;
+      const cell = (i, k, c) => this.px(hx + cx * i * PX + gx * k * PX, hy + sy * i * PX + gy * k * PX, PX, PX, c);
+      for (let i = 1; i <= len; i++) cell(i, 0, i % 3 ? '#B07A45' : '#8B5A2B');
+      for (const [i, k] of [[len + 1, 0], [len + 1, -1], [len + 1, 1], [len + 2, -2], [len + 2, 2], [len + 3, -2], [len + 3, 2], [len + 4, -1], [len + 4, 0], [len + 4, 1]]) cell(i, k, '#C9D2E3');
+      for (const [i, k] of [[len + 2, -1], [len + 2, 1], [len + 3, 0]]) cell(i, k, 'rgba(255,255,255,0.28)');
+    }
+
+    // 붓(디자이너): 연한 나무 자루 · 은색 쇠테 · 물감 묻은 붓끝 (휘두를 때 물감이 튄다)
+    brush(hx, hy, a, len = 6, splash = false) {
+      const cx = Math.cos(a), sy = Math.sin(a), gx = -sy, gy = cx;
+      const cell = (i, k, c) => this.px(hx + cx * i * PX + gx * k * PX, hy + sy * i * PX + gy * k * PX, PX, PX, c);
+      for (let i = 1; i <= len; i++) cell(i, 0, '#E8C27A');
+      cell(len + 1, 0, '#B8C2D8'); cell(len + 1, 1, '#8A93A8');
+      cell(len + 2, 0, '#FF5D8F'); cell(len + 2, 1, '#FF5D8F'); cell(len + 3, 0, '#FFB347');
+      if (splash) for (const [i, k, c] of [[len + 5, -1, '#22E6FF'], [len + 4, 2, '#FFE066'], [len + 6, 1, '#FF5D8F']]) cell(i, k, c);
+    }
+
     // 지팡이 사탕: 빨강 · 하양 줄무늬 자루 끝이 갈고리처럼 휘어 있다
     candycane(hx, hy, a, len = 7) {
       const cx = Math.cos(a), sy = Math.sin(a), gx = -sy, gy = cx;
@@ -1381,6 +1402,8 @@
       if (w === 'trident') return this.trident(x, ground - 1, -Math.PI / 2, 9);
       if (w === 'ladle') return this.ladle(x, ground - 1, -Math.PI / 2, 8);
       if (w === 'candycane') return this.candycane(x, ground - 1, -Math.PI / 2, 7);
+      if (w === 'bugnet') return this.bugnet(x, ground - 1, -Math.PI / 2, 6);
+      if (w === 'brush') return this.brush(x, ground - 1, -Math.PI / 2, 6);
       if (w === 'gift') { this.dots(GIFT[0], x - PX, ground - 5 * PX, {}); return; }
       if (w === 'snowball') { this.dots([...SNOWBALL, ...SNOWBALL.map(([dx, dy, c]) => [dx + 2, dy, c])], x - PX, ground - 3 * PX, {}); return; }
       if (w === 'axe') return this.axe(x, ground - 1, -Math.PI / 2, 7);

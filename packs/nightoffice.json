@@ -1,0 +1,117 @@
+{
+ "id": "nightoffice",
+ "type": "backdrop",
+ "name": "새벽 3시 사무실",
+ "tier": "premium",
+ "unlockLevel": 66,
+ "series": "야근 지옥",
+ "sky": [
+  "#0A0C1A",
+  "#121630",
+  "#191D3A"
+ ],
+ "tile": {
+  "grid": [
+   "aaaaaaaaaaaa",
+   "bbbbbbbbbbbb",
+   "aaaaaaaaaaaa",
+   "aaaaaaaaaaaa"
+  ],
+  "palette": {
+   "a": "#10132A",
+   "b": "#161A36"
+  },
+  "s": 2
+ },
+ "floor": {
+  "color": "#1A1D30",
+  "edge": "#3A3F5E"
+ },
+ "props": [
+  {
+   "grid": [
+    "..kkkkkkkk..",
+    "..kBccBcBk..",
+    "..kBBcccBk..",
+    "..kBcBBBBk..",
+    "..kkkkkkkk..",
+    ".....kk...m.",
+    "dddddddddddd",
+    "D..........D"
+   ],
+   "palette": {
+    "k": "#141829",
+    "B": "#1C3F78",
+    "c": "#8FD3FF",
+    "d": "#4A3D35",
+    "D": "#2E2622",
+    "m": "#C9D2E3"
+   },
+   "x": -58,
+   "dy": 0,
+   "s": 2
+  },
+  {
+   "grid": [
+    "pppp",
+    "qqqq",
+    "pppp",
+    "pppp",
+    "qqqq",
+    "pppp"
+   ],
+   "palette": {
+    "p": "#9AA3B8",
+    "q": "#5A6080"
+   },
+   "x": -100,
+   "dy": 0,
+   "s": 2
+  },
+  {
+   "grid": [
+    ".r.",
+    "rRr",
+    "rWr",
+    "rRr"
+   ],
+   "palette": {
+    "r": "#B03A2E",
+    "R": "#D7263D",
+    "W": "#E8EEF8"
+   },
+   "x": -28,
+   "dy": 0,
+   "s": 2
+  }
+ ],
+ "glows": [
+  {
+   "x": -71,
+   "dy": -11,
+   "color": "#4D8DFF",
+   "r": 24,
+   "a": 0.3,
+   "speed": 3
+  }
+ ],
+ "blinkers": [
+  {
+   "x": -68,
+   "dy": -10,
+   "color": "#8FD3FF",
+   "speed": 4,
+   "phase": 0
+  }
+ ],
+ "particles": {
+  "kind": "twinkle",
+  "count": 6,
+  "colors": [
+   "#3A4270",
+   "#4D8DFF"
+  ],
+  "size": 1
+ },
+ "veil": 0.08
+}

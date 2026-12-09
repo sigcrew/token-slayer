@@ -1,0 +1,120 @@
+{
+ "id": "homeoffice",
+ "type": "backdrop",
+ "name": "재택 근무",
+ "tier": "premium",
+ "unlockLevel": 68,
+ "series": "개발자 일상",
+ "sky": [
+  "#1E1A2A",
+  "#2A2234",
+  "#33283A"
+ ],
+ "tile": {
+  "grid": [
+   "aaaaaaab",
+   "aaaaaaab",
+   "aaaaaaab",
+   "aaaaaaab"
+  ],
+  "palette": {
+   "a": "#261F31",
+   "b": "#2B2337"
+  },
+  "s": 2
+ },
+ "floor": {
+  "color": "#3A2C2A",
+  "edge": "#6B4E3A"
+ },
+ "props": [
+  {
+   "grid": [
+    ".yyy.",
+    "yYYYy",
+    "..k..",
+    "..k..",
+    "..k..",
+    "..k..",
+    "..k..",
+    ".kkk."
+   ],
+   "palette": {
+    "y": "#FFE29A",
+    "Y": "#FFF1C1",
+    "k": "#4A3A30"
+   },
+   "x": -100,
+   "dy": 0,
+   "s": 2
+  },
+  {
+   "grid": [
+    "....kkkkkk....",
+    "....kcwwck....",
+    "....kcccck....",
+    "...kkkkkkkk.m.",
+    "dddddddddddddd",
+    "D............D",
+    "D............D"
+   ],
+   "palette": {
+    "k": "#2A2E45",
+    "c": "#2E5A8A",
+    "w": "#8FD3FF",
+    "d": "#8A5A3A",
+    "D": "#5A3A26",
+    "m": "#F4F0E6"
+   },
+   "x": -50,
+   "dy": 0,
+   "s": 2
+  },
+  {
+   "grid": [
+    ".g.g.",
+    "gGgGg",
+    ".gGg.",
+    "..g..",
+    ".ppp.",
+    ".ppp."
+   ],
+   "palette": {
+    "g": "#3E9E5A",
+    "G": "#2C7A44",
+    "p": "#C0652B"
+   },
+   "x": -20,
+   "dy": 0,
+   "s": 2
+  }
+ ],
+ "glows": [
+  {
+   "x": -105,
+   "dy": -13,
+   "color": "#FFB347",
+   "r": 30,
+   "a": 0.26,
+   "speed": 2
+  },
+  {
+   "x": -64,
+   "dy": -11,
+   "color": "#4D8DFF",
+   "r": 16,
+   "a": 0.22,
+   "speed": 3
+  }
+ ],
+ "particles": {
+  "kind": "twinkle",
+  "count": 5,
+  "colors": [
+   "#FFE29A",
+   "#9FB4FF"
+  ],
+  "size": 1
+ },
+ "veil": 0.08
+}

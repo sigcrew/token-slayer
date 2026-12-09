@@ -1,0 +1,29 @@
+{
+ "id": "traps",
+ "type": "enemies",
+ "name": "함정과 보물",
+ "tier": "premium",
+ "unlockLevel": 63,
+ "series": "던전",
+ "texts": [
+  "TRAP",
+  "SPIKE",
+  "PIT",
+  "ARROW",
+  "BOULDER",
+  "CHEST",
+  "KEY",
+  "DOOR"
+ ],
+ "colors": [
+  "#FFD166",
+  "#C9D2E3",
+  "#C0652B",
+  "#8FD3FF",
+  "#E8EEF8"
+ ],
+ "fatal": [
+  "MINOTAUR",
+  "CAVE-IN"
+ ]
+}
