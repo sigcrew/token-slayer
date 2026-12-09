@@ -4,6 +4,7 @@
  "name": "강아지",
  "tier": "free",
  "weapon": "bone",
+ "paws": ["#A8703F", "#FFFFFF"],
  "grid": [
   "............",
   "............",

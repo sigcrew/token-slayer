@@ -1101,8 +1101,10 @@
       }
       this.px(ox + PX, ground, 10 * PX, 2, 'rgba(0,0,0,0.4)');
       const step = hr.busy && !hit ? Math.floor(hr.time * 6) % 2 : 0;
-      this.dots([[2, 12, 'o'], [3, 12, 'o'], [4, 12, 'o'], [2, 13, 'o'], [3, 13, 'o'], [4, 13, 'o']], ox - step * PX, oy, hr.P);
-      this.dots([[7, 12, 'o'], [8, 12, 'o'], [9, 12, 'o'], [7, 13, 'o'], [8, 13, 'o'], [9, 13, 'o']], ox + step * PX, oy, hr.P);
+      // 발: 보통은 어두운 신발, 동물(paws: [털색, 발끝색])은 털 다리에 밝은 발끝
+      const [pt, pb] = hr.skin.paws || ['o', 'o'];
+      this.dots([[2, 12, pt], [3, 12, pt], [4, 12, pt], [2, 13, pb], [3, 13, pb], [4, 13, pb]], ox - step * PX, oy, hr.P);
+      this.dots([[7, 12, pt], [8, 12, pt], [9, 12, pt], [7, 13, pb], [8, 13, pb], [9, 13, pb]], ox + step * PX, oy, hr.P);
       if (!hr.skin.noCape) this.cape(hr, ox, oy, hr.busy);
 
       let mode = 'fight';
@@ -1519,7 +1521,8 @@
       // 망토를 깔고 앉음
       if (!hr.skin.noCape) this.dots([[-1, 11, darken(hr.color, 0.65)], [0, 11, hr.color], [1, 11, hr.color]], ox, oy, {});
       // 앞으로 뻗은 발
-      this.dots([[9, 11, 'o'], [10, 11, 'o'], [11, 11, 'o'], [10, 10, 'o'], [11, 10, 'o']], ox, oy, hr.P);
+      const [pt, pb] = hr.skin.paws || ['o', 'o'];
+      this.dots([[9, 11, pt], [10, 11, pb], [11, 11, pb], [10, 10, pt], [11, 10, pt]], ox, oy, hr.P);
       const nod = Math.sin(hr.time * 1.3) > 0.85 ? PX : 0;
       const hop = hr.jumpT > 0 ? -Math.round(Math.sin((1 - hr.jumpT / 0.45) * Math.PI) * 3) * PX : 0;
       const awake = hr.jumpT > 0 || hr.angryT > 0;

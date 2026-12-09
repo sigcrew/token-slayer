@@ -4,6 +4,7 @@
  "name": "고양이",
  "tier": "free",
  "weapon": "claw",
+ "paws": ["#F4A65B", "#FFF4E6"],
  "grid": [
   "............",
   ".oo......oo.",
