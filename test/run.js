@@ -1299,6 +1299,51 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
     }
   });
 
+  await t('업데이트: 받아 둔 뒤에 더 새 버전이 나오면 그걸로 바꿔 받기', async () => {
+    const { Updater } = require('../src/updater');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upd3-'));
+    const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
+    const crypto = require('crypto');
+    const relFor = (v) => {
+      const payload = Buffer.from('installer ' + v);
+      return { v, payload, rel: { tag_name: 'v' + v, assets: [{ name: `TokenSlayer-Setup-${v}-${arch}.exe`, size: payload.length,
+        digest: 'sha256:' + crypto.createHash('sha256').update(payload).digest('hex'), browser_download_url: 'https://dl/' + v } ] } };
+    };
+    let cur = relFor('0.99.0'), downloads = 0, offline = false;
+    const net = { fetch: async (url) => {
+      if (offline) throw new Error('offline');
+      if (url.includes('api.github.com')) return { ok: true, json: async () => cur.rel };
+      downloads++;
+      return { ok: true, status: 200, headers: { get: () => String(cur.payload.length) }, body: new Blob([cur.payload]).stream() };
+    } };
+    const app = { getPath: (k) => (k === 'exe' ? 'C:\\Program Files\\Token Slayer\\Token Slayer.exe' : dir), getVersion: () => '0.20.0', isPackaged: true, quit() {} };
+    const plat = Object.getOwnPropertyDescriptor(process, 'platform');
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    try {
+      const u = new Updater({ app, net, shell: {} });
+      const readies = [];
+      u.on('ready', (r) => readies.push(r.version));
+      await u.check();
+      assert.strictEqual(u.ready.version, '0.99.0');
+      await u.check();
+      assert.strictEqual(downloads, 1, '같은 버전이면 다시 받지 않음');
+      assert.strictEqual(u.state.status, 'ready');
+      offline = true;
+      await u.check();
+      assert.strictEqual(u.state.status, 'ready', '확인 실패해도 받아 둔 건 유지');
+      assert.strictEqual(u.ready.version, '0.99.0');
+      offline = false;
+      cur = relFor('0.99.1');
+      await u.check();
+      assert.strictEqual(downloads, 2);
+      assert.strictEqual(u.ready.version, '0.99.1');
+      assert.deepStrictEqual(fs.readFileSync(u.ready.path), cur.payload);
+      assert.deepStrictEqual(readies, ['0.99.0', '0.99.1']);
+    } finally {
+      Object.defineProperty(process, 'platform', plat);
+    }
+  });
+
   // ── 라이선스 (가짜 fetch) ──
   const licConfig = require('../src/license-config');
   const licLib = require('../src/license');

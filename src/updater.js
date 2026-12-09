@@ -166,15 +166,22 @@ class Updater extends EventEmitter {
   }
 
   // manual: 메뉴에서 직접 누른 경우 (결과를 알려 줌)
+  // 이미 받아 둔 업데이트가 있어도 계속 확인한다: 앱을 오래 켜 두는 동안 더 새 버전이 나오면 그걸로 바꿔 받는다
+  // (예전엔 받아 둔 게 있으면 확인을 멈춰서, 재시작할 때마다 한 버전씩 늦게 따라왔다)
   async check({ manual = false } = {}) {
-    if (this.busy) return this.state;
-    if (this.ready) { if (manual) this.emit('ready', { ...this.ready, manual }); return this.state; }
+    if (this.busy || this.installing) return this.state;
     this.busy = true;
-    this.set({ status: 'checking', error: null });
+    const held = this.ready;
+    if (!held) this.set({ status: 'checking', error: null });
     try {
       const rel = await this.fetchJson(API);
       const latest = String(rel.tag_name || '').replace(/^v/i, '');
       this.release = rel;
+      if (held && (!latest || rel.draft || rel.prerelease || compareVersions(latest, held.version) <= 0)) {
+        this.set({ latest: held.version, checkedAt: Date.now() });
+        if (manual) this.emit('ready', { ...held, manual });
+        return this.state;
+      }
       if (!latest || rel.draft || rel.prerelease || compareVersions(latest, this.state.current) <= 0) {
         this.set({ status: 'latest', latest: latest || null, checkedAt: Date.now() });
         if (manual) this.emit('uptodate', this.state);
@@ -191,9 +198,13 @@ class Updater extends EventEmitter {
         this.emit('available', { version: latest, url: rel.html_url, manual, why: where.ok ? 'no-asset' : where.why, installer: pickInstaller(rel.assets) });
         return this.state;
       }
+      // 더 새 버전을 받는 동안엔 옛 준비분을 내려놓는다 (같은 폴더를 비우고 받으므로)
+      if (held) { this.ready = null; this.set({ status: 'checking', error: null }); }
       await this.download(rel, asset, latest, where, manual);
       return this.state;
     } catch (e) {
+      // 받아 둔 게 그대로 있으면 확인 실패는 조용히 넘긴다 (재시작하면 그 버전으로 설치)
+      if (this.ready) { if (manual) this.emit('ready', { ...this.ready, manual }); return this.state; }
       this.set({ status: 'error', error: String(e.message || e) });
       if (manual) this.emit('failed', this.state);
       return this.state;
