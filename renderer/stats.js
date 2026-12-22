@@ -34,6 +34,9 @@
   // 대화가 긴 에이전트(Claude Code)일수록 크게 부풀어 체감 사용량과 멀어진다
   let withCache = false;
   try { withCache = localStorage.getItem('ts.stats.withCache') === '1'; } catch {}
+  // 사용량 추이 막대를 무엇별로 쌓을지
+  let trendBy = 'model';
+  try { if (localStorage.getItem('ts.stats.trendBy') === 'agent') trendBy = 'agent'; } catch {}
   const amt = (x) => (withCache ? x.tokens : x.tokens - x.cr);
   const byAmt = (list) => list.filter((x) => amt(x) > 0).sort((a, b) => amt(b) - amt(a));
 
@@ -140,8 +143,8 @@
   }
   function hidePlay() { clearTimeout(playTimer); playTimer = null; if (window.StatsPlay) window.StatsPlay.stop(); }
 
-  const bars = (list, { color, label, max, dim } = {}) => {
-    list = byAmt(list);
+  const bars = (list, { color, label, max, dim, keep } = {}) => {
+    if (!keep) list = byAmt(list);
     const top = max || Math.max(1, ...list.map(amt));
     return list.map((x) => `<div class="bar${dim && dim(x) ? ' dim' : ''}"><span class="name" title="${esc(label ? label(x) : x.key)}">${label ? label(x) : esc(x.key)}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(1, (amt(x) / top) * 100).toFixed(1)}%;background:${color ? color(x) : 'var(--gold)'}"></span></span><span class="v" title="${full(amt(x))}">${fmt(amt(x))}</span></div>`).join('');
   };
@@ -202,6 +205,94 @@
       + `<div class="axis">${labels.filter((_, i) => i % every === 0).map((l) => `<span>${esc(l)}</span>`).join('')}</div>`;
   }
 
+  // ── 사용량 추이: 날짜별(두 달이 넘으면 주별) 누적 막대 ──
+  // 모델 색은 색각 이상에서도 이웃한 색이 구분되는지 확인한 5색. 모델마다 한 번 정한 색은 기간을 바꿔도 그대로 쓰고, 6번째부터는 '기타'
+  const MODEL_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
+  const OTHER_COLOR = '#6B7090';
+  const modelSlot = new Map();
+  function modelColors(keys) {
+    const used = new Set(keys.filter((k) => modelSlot.has(k)).map((k) => modelSlot.get(k)));
+    for (const k of keys) if (!modelSlot.has(k)) {
+      const i = MODEL_COLORS.findIndex((_, n) => !used.has(n));
+      used.add(i);
+      for (const [o, n] of modelSlot) if (n === i) modelSlot.delete(o);
+      modelSlot.set(k, i);
+    }
+    return Object.fromEntries(keys.map((k) => [k, MODEL_COLORS[modelSlot.get(k)]]));
+  }
+  let trendData = null;
+  function trend(s) {
+    const byKey = Object.fromEntries(s.daily.map((d) => [d.day, d.stack[trendBy]]));
+    const start = new Date(s.days ? s.since : `${s.daily[0].day}T00:00:00`); start.setHours(0, 0, 0, 0);
+    const end = new Date(s.now); end.setHours(0, 0, 0, 0);
+    const weekly = (end - start) / 86400e3 > 62;
+    if (weekly) start.setDate(start.getDate() - start.getDay());
+    const cols = [];
+    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      if (!weekly || d.getDay() === 0 || !cols.length) cols.push({ day: dkey(d), v: {} });
+      const c = cols[cols.length - 1];
+      for (const [k, x] of Object.entries(byKey[dkey(d)] || {})) c.v[k] = (c.v[k] || 0) + amt(x);
+    }
+    const sum = {};
+    for (const c of cols) for (const [k, v] of Object.entries(c.v)) sum[k] = (sum[k] || 0) + v;
+    const ranked = Object.keys(sum).filter((k) => k && sum[k] > 0).sort((a, b) => sum[b] - sum[a]);
+    const keys = ranked.slice(0, MODEL_COLORS.length);
+    const colors = trendBy === 'model' ? modelColors(keys) : COLORS;
+    const series = keys.map((k) => ({ key: k, name: trendBy === 'model' ? prettyModel(k) : NAMES[k] || k, color: colors[k] || OTHER_COLOR }));
+    for (const c of cols) {
+      c.total = Object.values(c.v).reduce((a, v) => a + v, 0);
+      c.other = c.total - keys.reduce((a, k) => a + (c.v[k] || 0), 0);
+    }
+    if (cols.some((c) => c.other > 0)) series.push({ key: null, name: T('기타'), color: OTHER_COLOR });
+    const val = (c, x) => (x.key === null ? c.other : c.v[x.key] || 0);
+    const max = Math.max(1, ...cols.map((c) => c.total));
+    const label = (c) => (weekly ? T('{d}부터 1주', { d: shortDate(c.day) }) : dateText(c.day));
+    trendData = { cols, series, val, label };
+    const every = Math.max(1, Math.ceil(cols.length / 8));
+    const table = `<details class="tbl"><summary>${esc(T('표로 보기'))}</summary><div class="scroll"><table><tr><th>${esc(weekly ? T('주') : T('날짜'))}</th>${series.map((x) => `<th>${esc(x.name)}</th>`).join('')}<th>${esc(T('합계'))}</th></tr>${cols.slice().reverse().filter((c) => c.total > 0).map((c) => `<tr><td>${esc(label(c))}</td>${series.map((x) => `<td>${fmt(val(c, x))}</td>`).join('')}<td>${fmt(c.total)}</td></tr>`).join('')}</table></div></details>`;
+    return `<div class="keys">${series.map((x) => `<span><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</span>`).join('')}</div>
+      <div class="trend"><div class="ymax">${fmt(max)}</div><div class="tcols">${cols.map((c, i) => `<div class="tcol" data-i="${i}">${c.total > 0 ? `<div class="tstack" style="height:${((c.total / max) * 100).toFixed(2)}%">${series.slice().reverse().filter((x) => val(c, x) > 0).map((x) => `<i style="flex:${val(c, x) / c.total};background:${x.color}"></i>`).join('')}</div>` : ''}</div>`).join('')}</div>
+      <div class="taxis">${cols.map((c, i) => `<span>${i % every === 0 ? esc(shortDate(c.day)) : ''}</span>`).join('')}</div><div id="tip" hidden></div></div>${table}`;
+  }
+  function wireTrend() {
+    const box = document.querySelector('.trend'), tip = $('#tip');
+    if (!box) return;
+    box.addEventListener('mousemove', (e) => {
+      const el = e.target.closest('.tcol');
+      if (!el) { tip.hidden = true; return; }
+      const { cols, series, val, label } = trendData, c = cols[Number(el.dataset.i)];
+      tip.innerHTML = `<b>${esc(label(c))}</b><span>${esc(T('합계'))}</span><em>${fmt(c.total)}</em>${series.filter((x) => val(c, x) > 0).map((x) => `<span><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</span><em>${fmt(val(c, x))}</em>`).join('')}`;
+      tip.hidden = false;
+      const r = box.getBoundingClientRect(), x = e.clientX - r.left;
+      tip.style.left = `${Math.max(0, x > r.width / 2 ? x - tip.offsetWidth - 12 : x + 12)}px`;
+    });
+    box.addEventListener('mouseleave', () => { tip.hidden = true; });
+  }
+  // 바로 앞 같은 길이의 기간과 비교 (많이 쓴 게 좋고 나쁜 일은 아니라서 색은 넣지 않는다)
+  function delta(s) {
+    const cur = amt(s.totals), was = s.prev ? amt(s.prev) : 0;
+    if (!was) return '';
+    const p = Math.round((cur / was - 1) * 100);
+    const v = p > 999 ? T('{n}배', { n: Math.round(cur / was) }) : p > 0 ? `▲ ${p}%` : p < 0 ? `▼ ${-p}%` : T('같음');
+    return `<span title="${esc(T('지난 기간도 지금과 같은 시각까지만 세서 비교해요'))} · ${full(was)} → ${full(cur)}">${esc(T('직전 {d}일 대비 {v}', { d: s.days, v }))}</span>`;
+  }
+  // 추론 강도: 약한 것부터 센 것 순서로
+  const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
+  function efforts(s) {
+    const list = s.byEffort.filter((x) => amt(x) > 0);
+    const total = list.reduce((a, x) => a + amt(x), 0) || 1;
+    const at = (x) => (x.key ? (EFFORTS.indexOf(x.key) + 1 || EFFORTS.length + 1) : 99);
+    const pct = (x) => { const v = amt(x) / total; return v < 0.01 ? '<1' : Math.round(v * 100); };
+    return bars(list.sort((a, b) => at(a) - at(b)), { keep: true, dim: (x) => !x.key, label: (x) => esc(`${x.key || T('표시 없음')} · ${pct(x)}%`) });
+  }
+  function topList(s) {
+    return `<div class="tops">${byAmt(s.topSessions).slice(0, 10).map((x, i) => {
+      const a = dkey(new Date(x.start)), b = dkey(new Date(x.end - 1));
+      return `<div><em>${i + 1}</em><span class="who"><span class="dot" style="background:${COLORS[x.agent] || '#888'}"></span>${proj(x.project)}<small>${esc([NAMES[x.agent] || x.agent, x.model && prettyModel(x.model), a === b ? shortDate(a) : `${shortDate(a)} ~ ${shortDate(b)}`, dur(x.activeHours)].filter(Boolean).join(' · '))}</small></span><b title="${full(amt(x))}">${fmt(amt(x))}</b></div>`;
+    }).join('')}</div>`;
+  }
+  const shortDate = (k) => { const [, m, d] = k.split('-'); return `${+m}/${+d}`; };
+
   const dur = (h) => (h >= 24 ? T('{d}일 {h}시간', { d: Math.floor(h / 24), h: h % 24 }) : T('{h}시간', { h }));
   const dateText = (k) => { const d = new Date(`${k}T12:00:00`); return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'short', day: 'numeric', weekday: 'short' }); };
   const proj = (p) => (hideProjects ? T('(가림)') : esc(p || T('(폴더 없음)')));
@@ -222,6 +313,8 @@
       <div class="card"><small>${esc(T('연속 사용'))}</small><b>${esc(T('{n}일', { n: s.streak.current }))}</b><small>${esc(T('최장 {n}일', { n: s.streak.longest }))}</small></div>
       <div class="card"><small>${esc(T('대화(세션)'))}</small><b>${full(s.sessions)}</b><small>${esc(T('응답 {n}번', { n: fmt(t.n) }))}</small></div>
     </div>`);
+    html.push(`<div class="card"><h2>${esc(T('사용량 추이'))} · ${esc(withCache ? T('캐시 읽기 포함') : T('캐시 읽기 제외'))} <button class="tool mini" id="trendBy">${esc(trendBy === 'model' ? T('에이전트별로 보기') : T('모델별로 보기'))}</button></h2>
+      <div class="sum"><b title="${full(amt(t))}">${fmt(amt(t))}</b>${delta(s)}</div>${trend(s)}</div>`);
     html.push(`<div class="card"><h2>${esc(T('날짜별 사용량'))}</h2>${heatmap(s.heat)}</div>`);
     html.push(`<div class="card"><h2>${esc(T('에이전트별'))} · ${esc(withCache ? T('캐시 읽기 포함') : T('캐시 읽기 제외'))} <button class="tool" id="cacheMode" style="float:right;padding:2px 8px;font-size:11px">${esc(withCache ? T('캐시 읽기 빼고 보기') : T('캐시 읽기 포함해서 보기'))}</button></h2>
       <div class="stack">${agents.map((x) => `<div style="width:${(share(x) * 100).toFixed(2)}%;background:${COLORS[x.key] || '#888'}" title="${esc(NAMES[x.key] || x.key)} · ${full(amt(x))}"></div>`).join('')}</div>
@@ -232,21 +325,24 @@
     </div>`);
     const hours = Array.from({ length: 24 }, (_, i) => T('{h}시', { h: i }));
     html.push(`<div class="split">
+      <div class="col"><div class="card"><h2>${esc(T('추론 강도별'))}</h2>${efforts(s)}<p class="note">${esc(T('모델이 얼마나 오래 생각하고 답하게 했는지예요. 기록에 강도가 없는 응답은 표시 없음으로 모아요.'))}</p></div>
       <div class="card"><h2>${esc(T('시간대별'))}</h2>${columns(s.byHour, hours, 6)}</div>
-      <div class="card"><h2>${esc(T('요일별'))}</h2>${columns(s.byWeekday, WEEK(), 1)}</div>
+      <div class="card"><h2>${esc(T('요일별'))}</h2>${columns(s.byWeekday, WEEK(), 1)}</div></div>
+      <div class="card"><h2>${esc(T('많이 쓴 대화'))}</h2>${topList(s)}<p class="note">${esc(T('서브에이전트가 쓴 양은 일을 시킨 대화에 더해요. 대화 제목은 읽지 않아서 폴더 이름과 날짜로 보여 줘요.'))}</p></div>
     </div>`);
     const rows = [];
     if (s.peakDay) rows.push(`<span>${esc(T('가장 많이 쓴 날'))}</span><div>${esc(dateText(s.peakDay.day))} · ${fmt(s.peakDay.tokens)}</div>`);
     if (s.longestSession) rows.push(`<span>${esc(T('가장 오래 일한 대화'))}</span><div>${esc(NAMES[s.longestSession.agent] || '')} · ${proj(s.longestSession.project)} · ${esc(dur(s.longestSession.activeHours))} · ${fmt(s.longestSession.tokens)}</div>`);
-    if (s.topSession) rows.push(`<span>${esc(T('토큰을 가장 많이 쓴 대화'))}</span><div>${esc(NAMES[s.topSession.agent] || '')} · ${proj(s.topSession.project)} · ${fmt(s.topSession.tokens)}</div>`);
     rows.push(`<span>${esc(T('캐시에서 읽음'))}</span><div>${fmt(t.cr)} (${Math.round((t.cr / (t.tokens || 1)) * 100)}%) · ${esc(T('캐시에 씀'))} ${fmt(t.cw)}</div>`);
     if (t.rs) rows.push(`<span>${esc(T('추론 토큰 (Codex)'))}</span><div>${fmt(t.rs)}</div>`);
     html.push(`<div class="card"><h2>${esc(T('기록'))}</h2><div class="rows">${rows.join('')}</div></div>`);
     if (s.bySrc.length) html.push(`<div class="card"><h2>${esc(T('Codex 실행 방식'))}</h2>${bars(s.bySrc, { color: () => COLORS.codex, label: (x) => esc(SRC[x.key] ? SRC[x.key]() : x.key) })}<p class="note">${esc(T('자동 실행은 다른 도구나 스크립트가 codex exec로 Codex를 대신 부른 경우예요.'))}</p></div>`);
     const when = meta && meta.scannedAt ? new Date(meta.scannedAt).toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR') : '';
-    html.push(`<p class="note">${esc(T('이 컴퓨터에 남은 Claude Code · Codex · Antigravity 기록에서 토큰 수 · 시각 · 모델 · 폴더 이름만 읽어 집계해요. 대화 내용은 읽지 않고, 어디로도 보내지 않아요. claude.ai 웹 · Claude 앱 · Cursor처럼 이 컴퓨터에 토큰 기록을 남기지 않는 사용은 빠져요. 총 토큰은 캐시에서 읽은 토큰까지 포함하고, 에이전트 · 모델 · 프로젝트별 막대는 기본으로 캐시 읽기를 뺀 값이에요. 캐시 읽기는 응답할 때마다 대화 전체를 다시 읽은 양이라 대화가 긴 에이전트일수록 크게 늘어나요.'))}${when ? ` ${esc(T('마지막 계산: {t}', { t: when }))}` : ''}</p>`);
+    html.push(`<p class="note">${esc(T('이 컴퓨터에 남은 Claude Code · Codex · Antigravity 기록에서 토큰 수 · 시각 · 모델 · 추론 강도 · 폴더 이름만 읽어 집계해요. 대화 내용은 읽지 않고, 어디로도 보내지 않아요. claude.ai 웹 · Claude 앱 · Cursor처럼 이 컴퓨터에 토큰 기록을 남기지 않는 사용은 빠져요. 총 토큰은 캐시에서 읽은 토큰까지 포함하고, 추이 · 에이전트 · 모델 · 프로젝트 · 추론 강도별 막대와 대화 순위는 기본으로 캐시 읽기를 뺀 값이에요. 캐시 읽기는 응답할 때마다 대화 전체를 다시 읽은 양이라 대화가 긴 에이전트일수록 크게 늘어나요.'))}${when ? ` ${esc(T('마지막 계산: {t}', { t: when }))}` : ''}</p>`);
     $('#main').innerHTML = html.join('');
     const hp = $('#hideProj');
+    wireTrend();
+    $('#trendBy').addEventListener('click', () => { trendBy = trendBy === 'model' ? 'agent' : 'model'; try { localStorage.setItem('ts.stats.trendBy', trendBy); } catch {} render(s, meta); });
     $('#cacheMode').addEventListener('click', () => { withCache = !withCache; try { localStorage.setItem('ts.stats.withCache', withCache ? '1' : '0'); } catch {} render(s, meta); });
     if (hp) hp.addEventListener('click', () => { hideProjects = !hideProjects; try { localStorage.setItem('ts.stats.hideProjects', hideProjects ? '1' : '0'); } catch {} render(s, meta); });
   }

@@ -1,11 +1,11 @@
-// 사용 통계: 에이전트들이 이 컴퓨터에 남긴 기록에서 "토큰 수 · 시각 · 모델 · 작업 폴더 이름"만 읽어 집계한다.
+// 사용 통계: 에이전트들이 이 컴퓨터에 남긴 기록에서 "토큰 수 · 시각 · 모델 · 추론 강도 · 작업 폴더 이름"만 읽어 집계한다.
 // 대화 내용은 읽지 않는다 (줄에 토큰 기록 표시가 있을 때만 JSON을 풀고, 그 안에서도 숫자와 모델 이름만 꺼낸다).
 //
 //  - Claude Code: ~/.claude/projects/*/*.jsonl  (응답마다 message.usage · message.model · timestamp · cwd)
 //  - Codex:       ~/.codex/sessions/**/rollout-*.jsonl(.zst)  (token_usage_record 또는 예전 token_count · turn_context.model · session_meta)
 //  - Antigravity: ~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl  (단계마다 토큰 수)
 //
-// 파일마다 "시간(1시간) × 모델 × 프로젝트 × 실행 방식" 단위로 줄여서 캐시하고, 다음에는 늘어난 부분만 이어서 읽는다.
+// 파일마다 "시간(1시간) × 모델 × 프로젝트 × 실행 방식 × 추론 강도" 단위로 줄여서 캐시하고, 다음에는 늘어난 부분만 이어서 읽는다.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -14,7 +14,7 @@ const zlib = require('zlib');
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
-const CACHE_VERSION = 2; // 2: 작업용 임시 폴더(worktree)를 원래 프로젝트 이름으로 합침
+const CACHE_VERSION = 3; // 2: 작업용 임시 폴더(worktree)를 원래 프로젝트 이름으로 합침 · 3: 추론 강도(effort) 추가
 
 const claudeDir = () => process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const codexDir = () => process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
@@ -38,11 +38,11 @@ const repoName = (url) => { const m = String(url || '').match(/([^/:]+?)(?:\.git
 
 // ── 파일 하나를 읽는 동안 쓰는 집계기 ──
 function newAcc(agent) {
-  return { agent, rows: {}, first: 0, last: 0, n: 0, project: '', src: '', model: '', seen: new Set() };
+  return { agent, rows: {}, first: 0, last: 0, n: 0, project: '', src: '', model: '', effort: '', seen: new Set() };
 }
-function add(acc, t, { model, project, src, inT = 0, out = 0, cacheR = 0, cacheW = 0, reason = 0 }) {
+function add(acc, t, { model, project, src, effort, inT = 0, out = 0, cacheR = 0, cacheW = 0, reason = 0 }) {
   if (!t || !(inT || out || cacheR || cacheW)) return;
-  const key = `${hourOf(t)}|${model || ''}|${project || ''}|${src || ''}`;
+  const key = `${hourOf(t)}|${model || ''}|${project || ''}|${src || ''}|${effort || ''}`;
   const r = acc.rows[key] || (acc.rows[key] = { in: 0, out: 0, cr: 0, cw: 0, rs: 0, n: 0 });
   r.in += inT; r.out += out; r.cr += cacheR; r.cw += cacheW; r.rs += reason; r.n += 1;
   acc.n += 1;
@@ -63,9 +63,12 @@ function claudeLine(acc, line) {
   if (Number.isNaN(t)) return;
   const u = m.usage;
   if (d.cwd && !acc.project) acc.project = projectOf(d.cwd);
-  add(acc, t, { model: m.model || '', project: projectOf(d.cwd) || acc.project, src: d.entrypoint || '',
+  add(acc, t, { model: m.model || '', project: projectOf(d.cwd) || acc.project, src: d.entrypoint || '', effort: effortOf(d.effort),
     inT: num(u.input_tokens), out: num(u.output_tokens), cacheR: num(u.cache_read_input_tokens), cacheW: num(u.cache_creation_input_tokens) });
 }
+
+// 추론 강도 이름(low · medium · high …)만 받는다
+function effortOf(v) { return typeof v === 'string' && /^[a-z]{1,12}$/.test(v) ? v : ''; }
 
 function codexSrc(meta) {
   const o = String(meta.originator || ''), s = String(meta.source || '');
@@ -89,13 +92,13 @@ function codexLine(acc, line) {
     acc.src = codexSrc(p);
     return;
   }
-  if (d.type === 'turn_context') { if (p.model) acc.model = p.model; if (p.cwd && !acc.repo) acc.project = projectOf(p.cwd); return; }
+  if (d.type === 'turn_context') { if (p.model) acc.model = p.model; acc.effort = effortOf(p.effort); if (p.cwd && !acc.repo) acc.project = projectOf(p.cwd); return; }
   const t = Date.parse(d.timestamp);
   if (Number.isNaN(t)) return;
   const take = (u) => {
     // Codex의 input_tokens에는 캐시에서 읽은 토큰이 포함돼 있다 → 새 입력 = input - cached
     const cached = num(u.cached_input_tokens);
-    add(acc, t, { model: acc.model, project: acc.project, src: acc.src, inT: Math.max(0, num(u.input_tokens) - cached), out: num(u.output_tokens), cacheR: cached, cacheW: num(u.cache_write_input_tokens), reason: num(u.reasoning_output_tokens) });
+    add(acc, t, { model: acc.model, project: acc.project, src: acc.src, effort: acc.effort, inT: Math.max(0, num(u.input_tokens) - cached), out: num(u.output_tokens), cacheR: cached, cacheW: num(u.cache_write_input_tokens), reason: num(u.reasoning_output_tokens) });
   };
   if (d.type === 'token_usage_record' && p.usage) { acc.hasRecords = true; take(p.usage); return; }
   // 예전 형식: token_count 이벤트. 누적값이 늘었을 때만 마지막 사용량을 더한다 (사용량 없이 한도만 알려 주는 이벤트도 있음)
@@ -146,7 +149,7 @@ async function readFile(agent, f, st, prev) {
   if (appendOk) {
     // 이전 집계와 상태(모델 · 프로젝트 · 중복 확인용 id 일부)를 이어받는다
     acc.rows = JSON.parse(JSON.stringify(prev.rows || {}));
-    Object.assign(acc, { first: prev.first, last: prev.last, n: prev.n, project: prev.project, src: prev.src, model: prev.state.model || '', repo: prev.state.repo || '',
+    Object.assign(acc, { first: prev.first, last: prev.last, n: prev.n, project: prev.project, src: prev.src, model: prev.state.model || '', effort: prev.state.effort || '', repo: prev.state.repo || '',
       metaDone: !!prev.state.metaDone, hasRecords: !!prev.state.hasRecords, prevTotal: prev.state.prevTotal || 0 });
     for (const id of prev.state.seen || []) acc.seen.add(id);
     start = prev.offset;
@@ -192,7 +195,7 @@ function finish(acc, st, offset) {
     agent: acc.agent, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino, offset,
     rows: acc.rows, first: acc.first, last: acc.last, n: acc.n, project: acc.project, src: acc.src,
     // 이어 읽기에 필요한 상태. 중복 확인용 id는 최근 것만 남긴다 (같은 응답이 파일 끝에서 이어질 때만 필요)
-    state: { model: acc.model, repo: acc.repo || '', metaDone: !!acc.metaDone, hasRecords: !!acc.hasRecords, prevTotal: acc.prevTotal || 0, seen: [...acc.seen].slice(-200) },
+    state: { model: acc.model, effort: acc.effort || '', repo: acc.repo || '', metaDone: !!acc.metaDone, hasRecords: !!acc.hasRecords, prevTotal: acc.prevTotal || 0, seen: [...acc.seen].slice(-200) },
   };
 }
 
@@ -222,6 +225,8 @@ async function scan(cache, onProgress) {
 const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const dayStart = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const tot = (r) => r.in + r.out + r.cr + r.cw;
+// 서브에이전트 기록(<대화 id>/subagents/…)은 그 일을 시킨 대화에 합친다
+const sessionKey = (f) => String(f).replace(/[\\/]subagents[\\/].*$/, '').replace(/\.jsonl(\.zst)?$/, '');
 
 // 히트맵은 고른 기간과 같은 범위 (전체면 처음 쓴 날부터)
 // from · until(ms)을 주면 그 구간만 본다 (연말 결산: 1월 1일 ~ 다음 해 1월 1일 전)
@@ -229,40 +234,61 @@ function summarize(cache, { days = 30, now = Date.now(), heatDays = days, from =
   const since = from != null ? from : days ? dayStart(now) - (days - 1) * DAY : 0;
   const heatSince = from != null ? from : heatDays ? dayStart(now) - (heatDays - 1) * DAY : 0;
   const totals = { in: 0, out: 0, cr: 0, cw: 0, rs: 0, n: 0, tokens: 0 };
-  const byAgent = {}, byModel = {}, byProject = {}, bySrc = {}, byDay = {}, heat = {}, byHour = new Array(24).fill(0), byWeekday = new Array(7).fill(0);
-  const sessions = [];
+  const byAgent = {}, byModel = {}, byProject = {}, bySrc = {}, byEffort = {}, byDay = {}, heat = {}, byHour = new Array(24).fill(0), byWeekday = new Array(7).fill(0);
+  const groups = new Map(); // 대화별 (서브에이전트 포함)
+  // 바로 앞 같은 길이의 기간: 오늘은 아직 안 끝났으므로 지난 기간도 같은 시각까지만 센다
+  const prevSince = from == null && days ? since - days * DAY : null;
+  const prevUntil = now - days * DAY;
+  const prevT = { tokens: 0, cr: 0 };
+  const agentFirst = {};
   const allDays = new Set();
   const bump = (map, k, r, extra) => { const x = map[k] || (map[k] = { tokens: 0, in: 0, out: 0, cr: 0, cw: 0, n: 0, ...extra }); x.tokens += tot(r); x.in += r.in; x.out += r.out; x.cr += r.cr; x.cw += r.cw; x.n += r.n; return x; };
-  for (const e of Object.values((cache && cache.files) || {})) {
-    let inPeriod = 0;
-    const sHours = new Set(); let sTokens = 0, sFirst = 0, sLast = 0;
+  for (const [file, e] of Object.entries((cache && cache.files) || {})) {
+    const gid = `${e.agent}|${sessionKey(file)}`;
     for (const [key, r] of Object.entries(e.rows || {})) {
-      const [h, model, project, src] = key.split('|');
+      const [h, model, project, src, effort] = key.split('|');
       const t = Number(h);
       const tk = tot(r);
       if (until != null && t >= until) continue;
       if (tk > 0) allDays.add(dayKey(t));
       if (t >= heatSince) heat[dayKey(t)] = (heat[dayKey(t)] || 0) + tk;
+      if (tk > 0 && !(agentFirst[e.agent] <= t)) agentFirst[e.agent] = t;
+      if (prevSince != null && t >= prevSince && t < prevUntil) { prevT.tokens += tk; prevT.cr += r.cr; }
       if (t < since) continue;
-      inPeriod += r.n;
-      sHours.add(t); sTokens += tk;
-      if (!sFirst || t < sFirst) sFirst = t;
-      if (t > sLast) sLast = t;
+      let g = groups.get(gid);
+      if (!g) groups.set(gid, g = { agent: e.agent, project: '', src: e.src, start: t, end: t, n: 0, tokens: 0, cr: 0, hours: new Set(), models: {} });
+      // 프로젝트 이름은 서브에이전트보다 원래 대화의 것을 쓴다
+      if (e.project && (!g.project || !/[\\/]subagents[\\/]/.test(file))) g.project = e.project;
+      g.n += r.n; g.tokens += tk; g.cr += r.cr; g.hours.add(t);
+      if (t < g.start) g.start = t;
+      if (t > g.end) g.end = t;
+      if (model) g.models[model] = (g.models[model] || 0) + tk - r.cr;
       totals.in += r.in; totals.out += r.out; totals.cr += r.cr; totals.cw += r.cw; totals.rs += r.rs; totals.n += r.n; totals.tokens += tk;
       bump(byAgent, e.agent, r);
       if (model) bump(byModel, model, r, { agent: e.agent });
       if (project) bump(byProject, project, r);
       if (e.agent === 'codex' && src) bump(bySrc, src, r);
+      bump(byEffort, effort || '', r);
       const dk = dayKey(t);
-      const dd = byDay[dk] || (byDay[dk] = { tokens: 0, byAgent: {} });
+      const dd = byDay[dk] || (byDay[dk] = { tokens: 0, byAgent: {}, stack: { agent: {}, model: {} } });
       dd.tokens += tk; dd.byAgent[e.agent] = (dd.byAgent[e.agent] || 0) + tk;
+      for (const [kind, k] of [['agent', e.agent], ['model', model]]) {
+        const x = dd.stack[kind][k || ''] || (dd.stack[kind][k || ''] = { tokens: 0, cr: 0 });
+        x.tokens += tk; x.cr += r.cr;
+      }
       const d = new Date(t);
       byHour[d.getHours()] += tk;
       byWeekday[d.getDay()] += tk;
     }
-    // 대화(세션) 크기는 고른 기간 안에서 쓴 양만 센다: 토큰 합계와 실제로 일한 시간(토큰 기록이 있는 1시간 칸 수)
-    if (inPeriod) sessions.push({ agent: e.agent, project: e.project, start: sFirst, end: sLast + HOUR, n: inPeriod, src: e.src, tokens: sTokens, activeHours: sHours.size });
   }
+  // 대화(세션) 크기는 고른 기간 안에서 쓴 양만 센다: 토큰 합계와 실제로 일한 시간(토큰 기록이 있는 1시간 칸 수)
+  const sessions = [...groups.values()].map(({ hours, models, end, ...g }) => ({ ...g, end: end + HOUR, activeHours: hours.size,
+    model: (Object.entries(models).sort((a, b) => b[1] - a[1])[0] || [''])[0] }));
+  // 많이 쓴 대화 10개: 캐시 읽기를 넣고 볼 때와 빼고 볼 때 순위가 달라서 양쪽 상위를 모두 보낸다
+  const noCr = (x) => x.tokens - x.cr;
+  const topSessions = [...new Set([...sessions.slice().sort((a, b) => b.tokens - a.tokens).slice(0, 10), ...sessions.slice().sort((a, b) => noCr(b) - noCr(a)).slice(0, 10)])];
+  // 이번 기간에 쓴 에이전트마다 지난 기간이 시작될 무렵부터 기록이 있을 때만 비교한다 (오래된 기록이 지워졌거나 막 쓰기 시작했으면 증감이 부풀려짐)
+  const comparable = prevSince != null && prevT.tokens > 0 && Object.keys(byAgent).every((a) => agentFirst[a] <= prevSince + DAY);
   // 연속 사용일 (전체 기간 기준): 오늘(또는 어제)까지 이어진 날 수와 가장 긴 연속
   const sortedDays = [...allDays].sort();
   let longest = 0, run = 0, prev = null;
@@ -294,7 +320,8 @@ function summarize(cache, { days = 30, now = Date.now(), heatDays = days, from =
     sessions: sessions.length,
     byAgent: rank(byAgent, 10), byModel: rank(byModel, 12), byProject: rank(byProject, 10), bySrc: rank(bySrc, 5),
     byHour, byWeekday,
-    daily: Object.keys(byDay).sort().map((k) => ({ day: k, tokens: byDay[k].tokens, byAgent: byDay[k].byAgent })),
+    daily: Object.keys(byDay).sort().map((k) => ({ day: k, ...byDay[k] })),
+    byEffort: rank(byEffort, 10), topSessions, prev: comparable ? prevT : null,
     heat: { since: heatSince || firstDay, days: heatDays || Math.round((dayStart(now) - firstDay) / DAY) + 1, values: heat },
     peakDay: peak ? { day: peak.day, tokens: peak.tokens } : null,
     longestSession: longestSession ? { agent: longestSession.agent, project: longestSession.project, start: longestSession.start, end: longestSession.end, n: longestSession.n, activeHours: longestSession.activeHours, tokens: longestSession.tokens } : null,

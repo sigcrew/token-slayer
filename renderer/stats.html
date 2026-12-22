@@ -59,6 +59,35 @@
     #progress { color: var(--muted); }
     .stack { display: flex; height: 14px; border-radius: 3px; overflow: hidden; background: #262A46; margin: 4px 0 10px; }
     .stack div { height: 100%; }
+    .col { display: grid; gap: 14px; align-content: start; }
+    .mini { float: right; padding: 2px 8px; font-size: 11px; }
+    .sum { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; color: var(--muted); margin-bottom: 8px; }
+    .sum b { font: 700 22px ui-monospace, Menlo, monospace; color: var(--gold); }
+    .keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; font-size: 11.5px; }
+    .trend { position: relative; }
+    .ymax { color: var(--muted); font-size: 10.5px; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+    .tcols { display: flex; height: 140px; border-bottom: 1px solid var(--line); }
+    .tcol { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+    .tcol:hover { background: rgba(255,255,255,0.05); }
+    .tstack { width: 100%; max-width: 36px; min-height: 2px; display: flex; flex-direction: column; gap: 1px; border-radius: 3px 3px 0 0; overflow: hidden; }
+    .tstack i { display: block; min-height: 0; }
+    .taxis { display: flex; margin-top: 4px; color: var(--muted); font-size: 10.5px; }
+    .taxis span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; }
+    #tip { position: absolute; top: 18px; z-index: 1; pointer-events: none; display: grid; grid-template-columns: auto auto; gap: 3px 12px; padding: 8px 10px; background: #0F1120; border: 1px solid var(--line); border-radius: 6px; font-size: 11.5px; white-space: nowrap; }
+    #tip[hidden] { display: none; }
+    #tip b { grid-column: 1 / -1; }
+    #tip em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+    .tbl { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+    .tbl summary { cursor: pointer; }
+    .tbl .scroll { max-height: 240px; overflow: auto; margin-top: 6px; }
+    .tbl table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    .tbl th, .tbl td { padding: 3px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; font-weight: 400; }
+    .tbl th:first-child, .tbl td:first-child { text-align: left; }
+    .tops > div { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 4px 0; }
+    .tops em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .tops .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tops small { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+    .tops b { font-weight: 600; font-variant-numeric: tabular-nums; }
     .playcard { text-align: center; }
     .playcard canvas { display: block; width: 100%; max-width: 600px; margin: 4px auto 10px; image-rendering: pixelated; }
     @media (max-width: 640px) { .big { grid-template-columns: repeat(2, 1fr); } .split { grid-template-columns: 1fr; } }

@@ -293,14 +293,14 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
       const iso = (msAgo) => new Date(now - msAgo).toISOString();
       // Claude: 같은 응답(id+requestId)이 두 줄로 나뉘어도 한 번만, 대화 내용은 집계에 쓰이지 않음
       const cdir = path2.join(root, 'claude', 'projects', '-Users-me-proj'); fs2.mkdirSync(cdir, { recursive: true });
-      const msg = (id, t) => JSON.stringify({ type: 'assistant', timestamp: t, requestId: 'r' + id, cwd: '/Users/me/my-app', message: { id, model: 'claude-x', content: [{ type: 'text', text: 'SECRET' }], usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 100, cache_creation_input_tokens: 1 } } });
+      const msg = (id, t) => JSON.stringify({ type: 'assistant', timestamp: t, requestId: 'r' + id, effort: 'high', cwd: '/Users/me/my-app', message: { id, model: 'claude-x', content: [{ type: 'text', text: 'SECRET' }], usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 100, cache_creation_input_tokens: 1 } } });
       const cf = path2.join(cdir, 's1.jsonl');
       fs2.writeFileSync(cf, [msg('a', iso(3600e3)), msg('a', iso(3600e3)), msg('b', iso(60e3)), JSON.stringify({ type: 'user', message: { content: 'hi' } })].join('\n') + '\n');
       // Codex: input에 캐시가 포함된 형식 → 새 입력 = input - cached, 모델은 turn_context에서, exec면 자동 실행
       const xdir = path2.join(root, 'codex', 'sessions', '2026', '10', '21'); fs2.mkdirSync(xdir, { recursive: true });
       fs2.writeFileSync(path2.join(xdir, 'rollout-1.jsonl'), [
         JSON.stringify({ type: 'session_meta', payload: { cwd: '/w/tool', originator: 'codex_exec', source: 'exec' } }),
-        JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-x' } }),
+        JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-x', effort: 'medium' } }),
         JSON.stringify({ type: 'token_usage_record', timestamp: iso(120e3), payload: { usage: { input_tokens: 1000, cached_input_tokens: 800, output_tokens: 50, reasoning_output_tokens: 7 } } }),
       ].join('\n') + '\n');
       // Antigravity
@@ -332,6 +332,25 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
       assert.strictEqual(yr.activeDays, 1);
       assert.strictEqual(Object.values(yr.heat.values).reduce((a, v) => a + v, 0), 1000, '결산 히트맵에도 구간 밖은 빠짐');
       assert.strictEqual(s.streak.current, 1);
+      // 추론 강도별 · 날짜별 누적(에이전트 · 모델)
+      assert.deepStrictEqual(Object.fromEntries(s.byEffort.map((x) => [x.key, x.tokens])), { high: 232, medium: 1050, '': 73 });
+      const stackSum = (kind) => s.daily.reduce((a, d) => a + Object.values(d.stack[kind]).reduce((b, x) => b + x.tokens, 0), 0);
+      assert.strictEqual(stackSum('agent'), s.totals.tokens); assert.strictEqual(stackSum('model'), s.totals.tokens);
+      // 서브에이전트 기록은 시킨 대화에 합치고, 이름은 원래 대화의 프로젝트를 쓴다 (맥 · 윈도우 경로 모두)
+      const row = (ago, n, cr = 0) => ({ [`${now - ago}|m|p|app|high`]: { in: n, out: 0, cr, cw: 0, rs: 0, n: 1 } });
+      const sub = st.summarize({ files: {
+        '/c/p/S1/subagents/agent-a.jsonl': { agent: 'claude', project: 'sub', rows: row(3600e3, 30) },
+        '/c/p/S1.jsonl': { agent: 'claude', project: 'main', rows: row(7200e3, 10, 500) },
+        'C:\\p\\S2.jsonl': { agent: 'claude', project: 'win', rows: row(3600e3, 5) },
+        'C:\\p\\S2\\subagents\\workflows\\w\\agent-b.jsonl': { agent: 'claude', project: 'x', rows: row(3600e3, 100) } } }, { days: 7, now });
+      assert.strictEqual(sub.sessions, 2);
+      assert.deepStrictEqual(sub.topSessions.map((x) => [x.project, x.tokens, x.cr, x.activeHours]), [['main', 540, 500, 2], ['win', 105, 0, 1]]);
+      // 직전 기간 비교: 같은 시각까지만 세고, 그 무렵 기록이 없는 에이전트가 있으면 비교하지 않는다
+      const D = 86400e3;
+      const old = { agent: 'claude', rows: { ...row(20 * D, 1), ...row(8 * D, 40), ...row(7 * D - 3600e3, 999), ...row(3600e3, 60) } };
+      assert.deepStrictEqual(st.summarize({ files: { a: old } }, { days: 7, now }).prev, { tokens: 40, cr: 0 });
+      assert.strictEqual(st.summarize({ files: { a: old, b: { agent: 'codex', rows: row(3600e3, 5) } } }, { days: 7, now }).prev, null);
+      assert.strictEqual(st.summarize({ files: { a: old } }, { days: 0, now }).prev, null);
       assert.ok(!JSON.stringify(cache).includes('SECRET'), '대화 내용은 캐시에 남지 않음');
       // 이어 읽기: 파일 끝에 덧붙은 줄만 더해진다 (이미 센 응답을 다시 세지 않음)
       fs2.appendFileSync(cf, msg('c', iso(10e3)) + '\n');
