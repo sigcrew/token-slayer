@@ -57,6 +57,7 @@
     });
     const rowTop = 136 + Math.max(1, totals.length) * 14;
     const rows = [['ACTIVE DAYS', String(data.activeDays)], ['STREAK', `${data.streak} DAYS`], ['SESSIONS', String(data.sessions)]];
+    if (data.cost) sc.text(`API VALUE EST. $${Math.round(data.cost).toLocaleString('en-US')}`, 24 + sc.textWidth('TOTAL TOKENS', 1) + 14, 70, '#FFD166', { s: 1 });
     rows.forEach(([k, v], i) => {
       const y = rowTop + i * 16;
       sc.text(k, 24, y, '#8A8FA8', { s: 2 });

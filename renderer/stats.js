@@ -34,6 +34,10 @@
   // 대화가 긴 에이전트(Claude Code)일수록 크게 부풀어 체감 사용량과 멀어진다
   let withCache = false;
   try { withCache = localStorage.getItem('ts.stats.withCache') === '1'; } catch {}
+  // 공유 카드에 환산 금액을 넣을지 (기본은 넣지 않음)
+  let cardCost = false;
+  try { cardCost = localStorage.getItem('ts.stats.cardCost') === '1'; } catch {}
+  const usd = (v) => `$${v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2)}`;
   // 사용량 추이 막대를 무엇별로 쌓을지
   let trendBy = 'model';
   try { if (localStorage.getItem('ts.stats.trendBy') === 'agent') trendBy = 'agent'; } catch {}
@@ -69,6 +73,7 @@
       tokens: s.totals.tokens, noCache: s.totals.tokens - s.totals.cr, activeDays: s.activeDays, streak: s.streak.current, longest: s.streak.longest, sessions: s.sessions,
       agents: agents.slice(0, 3).map((a) => ({ id: a.key, name: NAMES[a.key] || a.key, color: COLORS[a.key] || '#FFD166', share: Math.round((amt(a) / agentTotal) * 100), tokens: amt(a) })),
       withCache,
+      cost: cardCost && s.cost.usd > 0 ? s.cost.usd : null,
       // 총 토큰(캐시 포함) 아래에 적는 에이전트별 합계
       agentTotals: s.byAgent.filter((a) => a.tokens > 0).slice(0, 3).map((a) => ({ name: NAMES[a.key] || a.key, color: COLORS[a.key] || '#FFD166', tokens: a.tokens })),
       models: models.slice(0, 3).map((m) => ({ name: prettyModel(m.key), color: COLORS[m.agent] || '#FFD166', tokens: amt(m) })),
@@ -110,6 +115,7 @@
       const data = {
         kind: 'year', year: YEAR, today: dkey(end), elapsed,
         tokens: s.totals.tokens, noCache: s.totals.tokens - s.totals.cr, activeDays: s.activeDays, longest: best, sessions: s.sessions,
+        cost: cardCost && s.cost.usd > 0 ? s.cost.usd : null,
         peakDay: s.peakDay, peakHour: hour, weekday: wd,
         agents: agents.slice(0, 3).map((a) => ({ id: a.key, name: NAMES[a.key] || a.key, color: COLORS[a.key] || '#FFD166', tokens: amt(a) })),
         model: models[0] ? { name: prettyModel(models[0].key), color: COLORS[models[0].agent] || '#FFD166' } : null,
@@ -285,6 +291,27 @@
     const pct = (x) => { const v = amt(x) / total; return v < 0.01 ? '<1' : Math.round(v * 100); };
     return bars(list.sort((a, b) => at(a) - at(b)), { keep: true, dim: (x) => !x.key, label: (x) => esc(`${x.key || T('표시 없음')} · ${pct(x)}%`) });
   }
+  // API 단가로 환산한 추정 금액 (실제로 낸 돈이 아님)
+  function costCard(s) {
+    const c = s.cost;
+    const top = Math.max(0.01, ...c.byModel.map((x) => x.usd));
+    const left = c.unpricedTokens / (s.totals.tokens || 1);
+    const names = c.unpriced.map((k) => (k ? prettyModel(k) : T('모델 이름 없음'))).join(', ');
+    return `<div class="card"><h2>${esc(T('API로 썼다면 (추정)'))} <button class="tool mini" id="cardCost" aria-pressed="${cardCost}">${esc(cardCost ? T('공유 카드에서 금액 빼기') : T('공유 카드에 금액 넣기'))}</button></h2>
+      <div class="sum"><b>${c.usd > 0 ? `${esc(T('약 {v}', { v: usd(c.usd) }))}` : '–'}</b></div>
+      ${c.byModel.map((x) => `<div class="bar"><span class="name" title="${esc(x.key)}">${esc(prettyModel(x.key))}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(1, (x.usd / top) * 100).toFixed(1)}%;background:${COLORS[x.agent] || 'var(--gold)'}"></span></span><span class="v">${usd(x.usd)}</span></div>`).join('')}
+      <p class="note">${esc(T('실제로 낸 돈이 아니에요. 같은 양을 API로 썼을 때를 2026년 12월 공개 표준 단가로 어림한 값이고, 캐시 읽기 · 쓰기 단가도 따로 계산했어요.'))}${left > 0 ? ` ${esc(T('공개 단가가 없어 뺀 모델: {m} (전체 토큰의 {p}%)', { m: names, p: left < 0.01 ? '<1' : Math.round(left * 100) }))}` : ''}</p></div>`;
+  }
+  // 서브에이전트가 쓴 비중
+  function subCard(s) {
+    const total = amt(s.totals) || 1, part = amt(s.sub);
+    const pct = (v) => (v > 0 && v < 0.01 ? '<1%' : `${Math.round(v * 100)}%`);
+    const agents = s.byAgent.filter((a) => s.sub.byAgent[a.key] && amt(s.sub.byAgent[a.key]) > 0).map((a) => ({ key: a.key, v: amt(s.sub.byAgent[a.key]), share: amt(s.sub.byAgent[a.key]) / (amt(a) || 1) }));
+    return `<div class="card"><h2>${esc(T('서브에이전트 비중'))} · ${esc(withCache ? T('캐시 읽기 포함') : T('캐시 읽기 제외'))}</h2>
+      <div class="sum"><b>${esc(pct(part / total))}</b><span>${esc(T('전체 {t} 중 {n}', { t: fmt(total), n: fmt(part) }))}</span></div>
+      ${agents.map((x) => `<div class="bar"><span class="name">${esc(NAMES[x.key] || x.key)}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(1, x.share * 100).toFixed(1)}%;background:${COLORS[x.key] || '#888'}"></span></span><span class="v" title="${full(x.v)}">${esc(pct(x.share))}</span></div>`).join('')}
+      <p class="note">${esc(T('대화가 따로 시킨 보조 에이전트가 쓴 양이에요. 막대는 그 에이전트 사용량 가운데 서브에이전트 몫이에요. Codex는 자동 검토도 들어가요.'))}</p></div>`;
+  }
   function topList(s) {
     return `<div class="tops">${byAmt(s.topSessions).slice(0, 10).map((x, i) => {
       const a = dkey(new Date(x.start)), b = dkey(new Date(x.end - 1));
@@ -319,6 +346,7 @@
     html.push(`<div class="card"><h2>${esc(T('에이전트별'))} · ${esc(withCache ? T('캐시 읽기 포함') : T('캐시 읽기 제외'))} <button class="tool" id="cacheMode" style="float:right;padding:2px 8px;font-size:11px">${esc(withCache ? T('캐시 읽기 빼고 보기') : T('캐시 읽기 포함해서 보기'))}</button></h2>
       <div class="stack">${agents.map((x) => `<div style="width:${(share(x) * 100).toFixed(2)}%;background:${COLORS[x.key] || '#888'}" title="${esc(NAMES[x.key] || x.key)} · ${full(amt(x))}"></div>`).join('')}</div>
       ${bars(s.byAgent, { color: (x) => COLORS[x.key] || '#888', label: (x) => `<span class="dot" style="background:${COLORS[x.key] || '#888'}"></span>${esc(NAMES[x.key] || x.key)} · ${share(x) < 0.01 ? '&lt;1' : Math.round(share(x) * 100)}%`, dim: (x) => share(x) < 0.01 })}</div>`);
+    html.push(`<div class="split">${costCard(s)}${subCard(s)}</div>`);
     html.push(`<div class="split">
       <div class="card"><h2>${esc(T('모델별'))}</h2>${bars(s.byModel, { color: (x) => COLORS[x.agent] || 'var(--gold)', label: (x) => `<span title="${esc(x.key)}">${esc(prettyModel(x.key))}</span>` })}</div>
       <div class="card"><h2>${esc(T('프로젝트별'))} <button class="tool" id="hideProj" style="float:right;padding:2px 8px;font-size:11px">${esc(hideProjects ? T('이름 보이기') : T('이름 가리기'))}</button></h2>${s.byProject.length ? bars(s.byProject, { label: (x) => proj(x.key) }) : `<p class="note">${esc(T('폴더 정보가 있는 기록이 없어요'))}</p>`}</div>
@@ -342,6 +370,7 @@
     $('#main').innerHTML = html.join('');
     const hp = $('#hideProj');
     wireTrend();
+    $('#cardCost').addEventListener('click', () => { cardCost = !cardCost; try { localStorage.setItem('ts.stats.cardCost', cardCost ? '1' : '0'); } catch {} render(s, meta); });
     $('#trendBy').addEventListener('click', () => { trendBy = trendBy === 'model' ? 'agent' : 'model'; try { localStorage.setItem('ts.stats.trendBy', trendBy); } catch {} render(s, meta); });
     $('#cacheMode').addEventListener('click', () => { withCache = !withCache; try { localStorage.setItem('ts.stats.withCache', withCache ? '1' : '0'); } catch {} render(s, meta); });
     if (hp) hp.addEventListener('click', () => { hideProjects = !hideProjects; try { localStorage.setItem('ts.stats.hideProjects', hideProjects ? '1' : '0'); } catch {} render(s, meta); });

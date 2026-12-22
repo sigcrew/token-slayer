@@ -345,6 +345,26 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
         'C:\\p\\S2\\subagents\\workflows\\w\\agent-b.jsonl': { agent: 'claude', project: 'x', rows: row(3600e3, 100) } } }, { days: 7, now });
       assert.strictEqual(sub.sessions, 2);
       assert.deepStrictEqual(sub.topSessions.map((x) => [x.project, x.tokens, x.cr, x.activeHours]), [['main', 540, 500, 2], ['win', 105, 0, 1]]);
+      // API 환산: 캐시 읽기 · 쓰기(5분 · 1시간) · 출력을 따로 계산하고, 긴 입력 · 빠른 모드 배율, 모르는 모델은 null
+      const pr = require('../src/pricing');
+      const M = 1e6, tk4 = { in: M, out: M, cr: M, cw: 2 * M, w1: M };
+      const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+      near(pr.costOf('claude-opus-5-5', tk4), 4 + 20 + 0.2 + 5 + 8);
+      near(pr.costOf('claude-opus-5-5', tk4, 'F'), 2 * 37.2);
+      near(pr.costOf('claude-haiku-4-5-20251001', { in: M, out: 0, cr: 0, cw: 0 }), 1);
+      near(pr.costOf('gpt-5.5', { in: M, out: M, cr: M, cw: 0 }, 'L'), 2 * 5.5 + 45);
+      assert.strictEqual(pr.costOf('codex-auto-review', tk4), null); assert.strictEqual(pr.costOf('constructor', tk4), null);
+      assert.ok(pr.isLong('claude-haiku-5-5', 100001) && !pr.isLong('claude-haiku-5-5', 100000) && !pr.isLong('claude-opus-5-5', 9e6));
+      // 기록 → 표시: 빠른 모드 · 서브에이전트 · 1시간 캐시 쓰기 · Codex 서브에이전트
+      const ca = st.newAcc('claude');
+      st.claudeLine(ca, JSON.stringify({ type: 'assistant', timestamp: iso(0), isSidechain: true, message: { id: 'z', model: 'claude-haiku-5-5', usage: { input_tokens: 1, cache_read_input_tokens: 100000, cache_creation_input_tokens: 9, cache_creation: { ephemeral_1h_input_tokens: 7 }, output_tokens: 1, speed: 'fast' } } }));
+      assert.deepStrictEqual(Object.entries(ca.rows).map(([k, r]) => [k.split('|')[5], r.w1]), [['LFS', 7]]);
+      const xa = st.newAcc('codex');
+      st.codexLine(xa, JSON.stringify({ type: 'session_meta', payload: { cwd: '/a/b', source: { subagent: { other: 'guardian' } } } }));
+      st.codexLine(xa, JSON.stringify({ type: 'token_usage_record', timestamp: iso(0), payload: { usage: { input_tokens: 5, output_tokens: 1 } } }));
+      assert.ok(Object.keys(xa.rows)[0].endsWith('|S'));
+      const cs = st.summarize({ files: { a: { agent: 'claude', rows: { [`${now}|claude-opus-5-5|p|x|high|S`]: { in: M, out: 0, cr: 0, cw: 0, rs: 0, n: 1 }, [`${now}|nope|p|x`]: { in: M, out: 0, cr: 0, cw: 0, rs: 0, n: 1 } } } } }, { days: 7, now });
+      near(cs.cost.usd, 4); assert.deepStrictEqual([cs.cost.unpriced, cs.cost.unpricedTokens, cs.sub.tokens], [['nope'], M, M]);
       // 직전 기간 비교: 같은 시각까지만 세고, 그 무렵 기록이 없는 에이전트가 있으면 비교하지 않는다
       const D = 86400e3;
       const old = { agent: 'claude', rows: { ...row(20 * D, 1), ...row(8 * D, 40), ...row(7 * D - 3600e3, 999), ...row(3600e3, 60) } };

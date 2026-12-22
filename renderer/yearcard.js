@@ -83,6 +83,7 @@
       ['TOP MODEL', mname, '#F4F4F8'],
       ['PEAK HOUR', `${String(data.peakHour).padStart(2, '0')}:00  ${DOW[data.weekday] || ''}`, '#F4F4F8'],
       ...(data.achievements ? [['ACHIEVEMENTS', `${data.achievements.got}/${data.achievements.total}`, '#F4F4F8']] : []),
+      ...(data.cost ? [['API VALUE  EST.', `$${Math.round(data.cost).toLocaleString('en-US')}`, '#FFD166']] : []),
     ];
     mid.forEach(([k, v, c], i) => {
       const y = 54 + i * 30;
