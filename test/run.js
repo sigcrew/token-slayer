@@ -1832,5 +1832,17 @@ const t = async (name, fn) => { await fn(); pass++; console.log('ok -', name); }
   });
 
 
+  await t('처음 실행: 설치 안 된 서비스의 끔은 지우고, 직접 끈 설치된 서비스는 지키고, 첫날에는 안내를 미룬다', () => {
+    const { pruneShow, isFirstDay } = require('../src/firstrun');
+    const data = { claude: { ok: true }, codex: { ok: false, error: 'not-installed' }, cursor: { ok: false, error: 'loading' } };
+    assert.deepStrictEqual(pruneShow({ claude: false, codex: false, cursor: false }, data), { claude: false, cursor: false });
+    const same = { claude: false, codex: true };
+    assert.strictEqual(pruneShow(same, data), same, '바뀐 게 없으면 같은 객체 (저장을 되풀이하지 않게)');
+    const at = new Date(2026, 11, 24, 15).getTime();
+    assert.strictEqual(isFirstDay(at, new Date(2026, 11, 24, 23, 59).getTime()), true);
+    assert.strictEqual(isFirstDay(at, new Date(2026, 11, 25, 9).getTime()), false);
+    assert.strictEqual(isFirstDay(null), false, '기존 사용자는 미루지 않는다');
+  });
+
   console.log(`\n${pass} passed`);
 })().catch((e) => { console.error(e); process.exit(1); });

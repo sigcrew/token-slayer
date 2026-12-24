@@ -273,7 +273,7 @@ class ClaudeReader {
       if (w.ok || w.error !== 'no-session') return w;
     }
     if (code.error === 'network' || code.error === 'rate-limited' || code.error === 'http' || code.error === 'keychain') return code;
-    return { ok: false, error: 'expired', needsLogin: true, message: 'Claude 계정으로 로그인하면 사용량이 보여요' };
+    return { ok: false, error: 'expired', needsLogin: true, message: 'Claude 계정을 연결하면 남은 사용량이 보여요' };
   }
 
   async readWeb() {

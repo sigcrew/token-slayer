@@ -7,6 +7,7 @@ const DEFAULTS = {
   scale: 1,
   hpBasis: {},          // 서비스별 HP 기준 한도 { claude: 'weekly' }: 'auto'(가장 적은 것, 기본) | 'fiveHour'(5시간) | 'weekly'(주간·월간 같은 긴 한도)
   codexServer: true,    // Codex 사용량을 서버에서 조회 (끄면 로컬 기록만)
+  onboardedAt: null,    // 처음 안내를 마친 시각 (그날은 시즌 · 결산 · 통계 안내를 띄우지 않는다)
   welcomeShown: [],     // 편지를 이미 보여 준 추억 팩 id
   lang: 'auto',         // 언어: 'auto'(시스템 언어) | 'ko' | 'en'
   heroRes: 'classic',   // 용사 도트 해상도: 'classic'(12칸) | 'hd'(고해상도, 프리미엄)

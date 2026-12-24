@@ -62,6 +62,17 @@ html, body {
 }
 #slayer.dragging { cursor: grabbing; }
 
+/* ── 연결 칸: 계정을 연결해야 하거나 보여 줄 용사가 없을 때, 마우스를 올리지 않아도 보인다 ── */
+#setup { display: none; width: 232px; margin-bottom: 4px; }
+#setup.hit { display: block; }
+#root.flipped #setup { order: 2; margin: 2px 0 0; }
+#setup .login-btn { margin-top: 0; }
+#setup .login-btn + .login-btn { margin-top: 4px; }
+#setup .card { background: var(--panel-bg); border: 1px solid var(--panel-line); border-radius: 12px; padding: 11px 12px; cursor: grab; }
+#setup .card b { display: block; font-size: 12.5px; margin-bottom: 3px; }
+#setup .card .msg { margin-bottom: 9px; word-break: keep-all; }
+.login-btn.plain { background: rgba(255, 255, 255, 0.14); }
+
 /* ── 캐릭터 아래 미니 게이지 ── */
 #gauges {
   width: 148px;

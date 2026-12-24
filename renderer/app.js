@@ -3,6 +3,7 @@
   const root = $('#root');
   const canvas = $('#slayer');
   const panel = $('#panel');
+  const setup = $('#setup');
   const scene = new window.Scene(canvas);
   scene.onEvent = (name) => { if (!settings.demo && bridge.event) bridge.event(name); };
   const lastDrop = {};      // 서비스별 마지막으로 사용량이 줄어든 시각
@@ -146,6 +147,7 @@
       });
     }
     renderPanel(d);
+    renderSetup(d);
     lastMetrics = metrics(d);
   }
 
@@ -201,6 +203,35 @@
     }).join('');
   }
 
+  const connectLabel = (meta) => (meta.loginLabel === 'Cursor 열기' ? `${meta.name} ${T('열어서 로그인')}` : T('{name} 계정 연결하기', { name: meta.name }));
+  function connectBtn(meta) {
+    return (loginPending[meta.id] || 0) > Date.now()
+      ? `<button class="login-btn" disabled>${T('로그인을 기다리는 중…')}</button>`
+      : `<button class="login-btn" data-login="${meta.id}" style="background:${meta.color}">${esc(connectLabel(meta))}</button>`;
+  }
+
+  // 연결 칸: 연결 전이라 보여 줄 값이 하나도 없는 서비스의 버튼을 늘 보이게 두고, 용사가 한 명도 없으면 안내 카드를 띄운다
+  // (용사가 없으면 위젯 높이가 0이라, 카드가 없으면 앱이 안 켜진 것처럼 보인다)
+  const needsSetup = (x) => !!x && !x.ok && !!x.needsLogin;
+  const startedAt = Date.now();
+  const SETTLE_MS = 10000; // 켠 직후 조회가 끝나기 전에 '용사가 없다'고 잘못 말하지 않게 기다리는 시간
+  let setupHtml = '';
+  function renderSetup(d) {
+    const svcs = visibleSvcs(d);
+    let html = '';
+    if (settings.demo) html = '';
+    else if (svcs.length) html = svcs.filter((id) => needsSetup(d.data[id])).map((id) => connectBtn(metaOf(d, id))).join('');
+    else if (Date.now() - startedAt >= SETTLE_MS || !Object.values(d.data).some((x) => x.error === 'loading')) {
+      html = `<div class="card"><b>${T('아직 데려온 용사가 없어요')}</b><div class="msg">${T('계정을 연결하거나, 쓰는 AI 서비스를 골라 주세요.')}</div>`
+        + `${needsSetup(d.data.claude) ? connectBtn(metaOf(d, 'claude')) : ''}<button class="login-btn plain" data-services="1">${T('서비스 고르기')}</button></div>`;
+    }
+    if (html === setupHtml) return; // 누르는 중에 버튼이 새로 그려지지 않게
+    setupHtml = html;
+    setup.innerHTML = html;
+    setup.classList.toggle('hit', !!html);
+  }
+  setTimeout(() => { if (realData) renderSetup(realData); }, SETTLE_MS + 100);
+
   function renderPanel(d) {
     const parts = [];
     for (const id of visibleSvcs(d)) {
@@ -227,11 +258,7 @@
       body += `<div class="meta">${lvTxt}<span class="live">${liveTxt}</span></div>`;
       if (x.ok && x.needsLogin) body = `<div class="msg warn">${esc(T(x.loginMessage || '로그인이 필요해요'))} · ${T('아래는 마지막 기록이에요')}</div>` + body;
       if (!x.ok) body = `<div class="msg">${esc(T(x.message || '정보 없음'))}</div>`;
-      if (x.needsLogin) {
-        body += (loginPending[id] || 0) > Date.now()
-          ? `<button class="login-btn" disabled>${T('로그인을 기다리는 중…')}</button>`
-          : `<button class="login-btn" data-login="${id}" style="background:${meta.color}">${esc(meta.name)} ${esc(T(meta.loginLabel === 'Cursor 열기' ? '열어서 로그인' : '로그인하기'))}</button>`;
-      }
+      if (x.needsLogin && !needsSetup(x)) body += connectBtn(meta); // 값이 없는 서비스의 버튼은 연결 칸에 늘 보인다
       parts.push(`<div class="svc"><div class="svc-h"><span class="dot" style="background:${meta.color}"></span>${esc(meta.name)}<span class="sub">${esc(sub)}</span></div>${body}</div>`);
     }
     if (!parts.length) parts.push(`<div class="msg">${T('최근 30일 안에 쓴 서비스가 없어요. 트레이 메뉴의 "표시할 서비스"에서 직접 켤 수 있어요.')}</div>`);
@@ -239,14 +266,16 @@
     panel.innerHTML = parts.join('') + foot;
   }
 
-  // 로그인하기 버튼
-  panel.addEventListener('click', (e) => {
+  // 계정 연결 버튼 (패널 · 연결 칸)
+  for (const box of [panel, setup]) box.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('[data-services]')) { if (bridge.openServices) bridge.openServices(); return; }
     const b = e.target.closest && e.target.closest('[data-login]');
     if (!b) return;
     bridge.login(b.dataset.login);
     loginPending[b.dataset.login] = Date.now() + 20000;
-    b.textContent = T('로그인을 기다리는 중…');
-    b.disabled = true;
+    const redraw = () => { if (realData && !settings.demo) { renderPanel(realData); renderSetup(realData); } };
+    redraw();
+    setTimeout(redraw, 20100); // 로그인을 그만뒀으면 다시 누를 수 있게
   });
 
   // ───────── 패널 열기/닫기 ─────────
@@ -299,6 +328,7 @@
     if (el === memoryEl && !root.classList.contains('memory')) return null;
     return el;
   }
+  const quiet = (el) => el === toast || el === setup;
   document.addEventListener('mousemove', (e) => {
     // 버튼을 뗐는데 pointerup을 못 받은 경우(창 밖에서 뗌 · 메뉴가 뜸 · 모니터 전환 등) 끌기가 끝나지 않고 위젯이 마우스를 계속 따라다닌다
     if (down && e.buttons === 0) endPointer(e);
@@ -307,9 +337,9 @@
     if (now !== interactive) {
       interactive = now;
       bridge.setInteractive(now);
-      // 토스트 위에서는 상세 패널을 열지 않는다
-      if (now && el.id !== 'toast') onEnter(); else if (!now) onLeave();
-    }
+      // 토스트 · 연결 칸 위에서는 상세 패널을 열지 않는다
+      if (now && !quiet(el)) onEnter(); else if (!now) onLeave();
+    } else if (now && !hovering && !quiet(el)) onEnter(); // 연결 칸이나 토스트에서 용사 쪽으로 바로 넘어온 경우
   });
   document.addEventListener('mouseleave', () => {
     if (interactive) { interactive = false; bridge.setInteractive(false); }
@@ -320,6 +350,7 @@
   let down = null;
   function startPointer(e) {
     if (e.button !== 0) return;
+    if (e.currentTarget === setup && e.target.closest('button')) return; // 버튼은 끌기가 아니라 누르기
     down = { x: e.screenX, y: e.screenY, moved: false, id: e.pointerId, el: e.currentTarget };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     bridge.dragStart();
@@ -352,7 +383,7 @@
     }
   }
   // 오른쪽 클릭: 메뉴바(트레이) 메뉴와 같은 메뉴 (노치에 아이콘이 가려져도 쓸 수 있게)
-  canvas.addEventListener('contextmenu', (e) => {
+  for (const el of [canvas, setup]) el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     if (bridge.openMenu) bridge.openMenu();
   });

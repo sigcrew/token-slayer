@@ -44,12 +44,14 @@
 
   // ── 3단계: 서비스 목록 ──
   const choices = {};
+  const touched = new Set(); // 사용자가 직접 켜고 끈 서비스
+  const pending = {};        // 로그인을 기다리는 중인 서비스 (이 시각까지)
   let state = null;
 
   function statusOf(x) {
     if (!x || x.error === 'loading') return { text: T('확인 중…'), cls: '' };
     if (x.error === 'not-installed') return { text: T('이 컴퓨터에 설치되어 있지 않아요'), cls: '' };
-    if (x.needsLogin) return { text: T('로그인이 필요해요'), cls: 'warn' };
+    if (x.needsLogin) return { text: T('계정 연결이 필요해요'), cls: 'warn' };
     if (x.ok) {
       const hp = x.windows && x.windows.length ? Math.round(Math.min(...x.windows.map((w) => 100 - w.usedPercent))) : null;
       return { text: `${x.active ? T('최근 30일 안에 사용') : T('30일간 사용 기록 없음')}${hp != null ? ` · HP ${hp}%` : ''}`, cls: x.active ? 'good' : '' };
@@ -57,7 +59,7 @@
     return { text: T(x.message || '사용량을 가져오지 못했어요'), cls: 'warn' };
   }
 
-  const LOGIN_LABEL = { claude: T('claude.ai 로그인'), codex: T('로그인'), cursor: T('Cursor 열기') };
+  const LOGIN_LABEL = { cursor: T('Cursor 열기') };
 
   function renderSvcs() {
     if (!state) return;
@@ -77,8 +79,10 @@
       if (x.needsLogin) {
         const b = document.createElement('button');
         b.className = 'sec login';
-        b.textContent = LOGIN_LABEL[p.id] || '로그인';
-        b.onclick = () => { bridge.login(p.id); b.textContent = T('로그인 기다리는 중…'); b.disabled = true; };
+        b.textContent = LOGIN_LABEL[p.id] || T('계정 연결하기');
+        // 목록은 상태가 바뀔 때마다 새로 그리므로, 기다리는 중인지는 따로 기억한다. 로그인을 그만뒀으면 20초 뒤 다시 누를 수 있다
+        if ((pending[p.id] || 0) > Date.now()) { b.textContent = T('로그인 기다리는 중…'); b.disabled = true; }
+        b.onclick = () => { pending[p.id] = Date.now() + 20000; bridge.login(p.id); renderSvcs(); setTimeout(renderSvcs, 20100); };
         row.appendChild(b);
       }
       const sw = document.createElement('label');
@@ -87,7 +91,7 @@
       const input = sw.querySelector('input');
       input.checked = !!choices[p.id];
       input.disabled = !installed;
-      input.onchange = () => { choices[p.id] = input.checked; };
+      input.onchange = () => { choices[p.id] = input.checked; touched.add(p.id); };
       row.appendChild(sw);
       box.appendChild(row);
     }
@@ -108,7 +112,8 @@
   $('#next').onclick = () => {
     if (step < steps.length - 1) return show(step + 1);
     const show_ = {};
-    if (state) for (const p of state.providers) if (choices[p.id] !== undefined) show_[p.id] = !!choices[p.id];
+    // 손대지 않은 '꺼짐'은 저장하지 않는다. 저장하면 직접 끈 것이 되어, 나중에 설치하거나 쓰기 시작해도 용사가 나오지 않는다
+    if (state) for (const p of state.providers) if (choices[p.id] || touched.has(p.id)) show_[p.id] = !!choices[p.id];
     bridge.finish({ show: show_, notify: $('#notify').checked, autostart: $('#autostart').checked });
   };
   show(0);

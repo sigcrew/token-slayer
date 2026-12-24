@@ -16,6 +16,7 @@ const licenseConfig = require('./src/license-config');
 const { SERIES, planSeries } = require('./src/series');
 const I18N = require('./renderer/i18n');
 const { showOnLaunch } = require('./src/launch');
+const { pruneShow, isFirstDay } = require('./src/firstrun');
 const errlogLib = require('./src/errlog');
 const { omitCookies } = require('./src/nocookie');
 const { createReaderLogger } = require('./src/readerlog');
@@ -166,6 +167,12 @@ ipcMain.on('open-menu', () => {
   trayMenu.popup({ window: win });
 });
 
+// 용사가 한 명도 없을 때 안내 카드의 '서비스 고르기': 표시할 서비스 메뉴만 바로 띄운다
+ipcMain.on('open-services', () => {
+  if (!win || win.isDestroyed()) return;
+  Menu.buildFromTemplate(trMenu(servicesMenu())).popup({ window: win });
+});
+
 ipcMain.on('pet', (_e, id, kind) => {
   if (!progress || cfg().demo) return;
   progress.count('pets');
@@ -188,7 +195,7 @@ function openOnboarding() {
   onbWin.on('closed', () => {
     onbWin = null;
     // 안내를 그냥 닫아도 용사는 보여줌 (다음 실행 때 다시 안내하지 않음)
-    if (!cfg().onboarded) { store.set({ onboarded: true }); toggleVisible(true); }
+    if (!cfg().onboarded) { store.set({ onboarded: true, onboardedAt: Date.now() }); toggleVisible(true); }
   });
 }
 
@@ -196,7 +203,8 @@ ipcMain.handle('onb:state', () => usage.snapshot());
 
 ipcMain.on('onb:finish', (_e, c) => {
   const patch = { onboarded: true, notify: c.notify !== false, wantAutostart: !!c.autostart };
-  if (c.show && typeof c.show === 'object') patch.show = { ...(cfg().show || {}), ...c.show };
+  if (!cfg().onboarded) patch.onboardedAt = Date.now(); // 다시 보기로 연 안내는 첫날로 치지 않는다
+  if (c.show && typeof c.show === 'object') patch.show = pruneShow({ ...(cfg().show || {}), ...c.show }, usage.state);
   store.set(patch);
   // 개발 실행(npm start)에서는 자동 실행을 등록하지 않음 — 설치한 앱에서 적용
   if (app.isPackaged) { app.setLoginItemSettings({ openAtLogin: !!c.autostart }); store.set({ autoLaunchSet: true }); }
@@ -493,7 +501,7 @@ ipcMain.on('ready', () => {
   applyBounds();
   win.webContents.send('usage', usage.snapshot());
   // 켜고 1분 뒤(시작 알림들과 겹치지 않게), 그 뒤로 1시간마다 통계 안내를 띄울 때인지 본다
-  if (!statsHintTimer) { setTimeout(maybeSeasonIntro, 20e3); setTimeout(maybeStatsHint, 60e3); statsHintTimer = setInterval(maybeStatsHint, 3600e3); }
+  if (!statsHintTimer) { setTimeout(() => { maybeSeasonIntro(); setInterval(maybeSeasonIntro, 3600e3); }, 20e3); setTimeout(maybeStatsHint, 60e3); statsHintTimer = setInterval(maybeStatsHint, 3600e3); }
 });
 let statsHintTimer = null;
 
@@ -537,6 +545,8 @@ function openLogin(id) {
   const p = usage.provider(id);
   const L = p && p.login;
   if (!L) return;
+  // 연결하려는 서비스는 용사를 바로 보여 준다 (아직 쓴 기록이 없으면 연결한 뒤에도 자동으로는 안 나온다)
+  if (showMap()[id] !== true) update({ show: { ...showMap(), [id]: true } });
   if (L.type === 'web') {
     if (IS_MAC) focusApp(); // Dock 아이콘이 없는 앱이라 창에 입력 포커스를 가져옴
     claudeWeb.openLogin(() => usage.poll(id));
@@ -752,6 +762,7 @@ async function maybeYearHint() {
   return true;
 }
 async function maybeStatsHint() {
+  if (isFirstDay(cfg().onboardedAt)) return; // 막 설치한 사람에게는 다음 날부터
   try { if (await maybeYearHint()) return; } catch (e) { logErr('year-hint', String((e && e.message) || e)); }
   const c = cfg();
   if (statsHintBusy || c.statsHint === false || !win || win.isDestroyed() || !win.isVisible()) return;
@@ -906,6 +917,7 @@ function applySeries(sr) {
 let seasonUndo = null;
 function maybeSeasonIntro() {
   const c = cfg(), d = new Date();
+  if (isFirstDay(c.onboardedAt)) return;
   if (d.getMonth() !== 11 || c.seasonFx === false || c.xmasIntro === d.getFullYear()) return;
   if (!win || win.isDestroyed() || !win.isVisible()) return;
   win.webContents.send('season-intro', { title: tr('🎄 크리스마스 시리즈가 왔어요'), body: tr('산타 · 루돌프 · 눈사람. 눌러서 바로 입혀 보기') });
@@ -963,6 +975,22 @@ async function deactivateLicense() {
   sendSettings(); buildMenu();
 }
 
+function servicesMenu() {
+  return [
+    ...usage.meta().map((p) => {
+      const x = usage.state[p.id] || {};
+      const s = showMap()[p.id];
+      const how = x.error === 'not-installed' ? tr(' (설치 안 됨)') : s == null ? (x.active ? tr(' (자동 · 최근 사용)') : tr(' (자동 · 30일간 안 씀)')) : '';
+      return {
+        label: p.name + how, type: 'checkbox', checked: effectiveShow(p.id), enabled: x.error !== 'not-installed',
+        click: (i) => update({ show: { ...showMap(), [p.id]: i.checked } }),
+      };
+    }),
+    { type: 'separator' },
+    { label: '자동으로 되돌리기 (최근 30일 사용한 것만)', click: () => update({ show: {} }) },
+  ];
+}
+
 function buildMenu() {
   const c = cfg();
   const login = app.getLoginItemSettings().openAtLogin;
@@ -973,19 +1001,7 @@ function buildMenu() {
     { type: 'separator' },
     {
       label: '표시할 서비스',
-      submenu: [
-        ...usage.meta().map((p) => {
-          const x = usage.state[p.id] || {};
-          const s = showMap()[p.id];
-          const how = x.error === 'not-installed' ? tr(' (설치 안 됨)') : s == null ? (x.active ? tr(' (자동 · 최근 사용)') : tr(' (자동 · 30일간 안 씀)')) : '';
-          return {
-            label: p.name + how, type: 'checkbox', checked: effectiveShow(p.id), enabled: x.error !== 'not-installed',
-            click: (i) => update({ show: { ...showMap(), [p.id]: i.checked } }),
-          };
-        }),
-        { type: 'separator' },
-        { label: '자동으로 되돌리기 (최근 30일 사용한 것만)', click: () => update({ show: {} }) },
-      ],
+      submenu: servicesMenu(),
     },
     {
       label: tr('크기 (×{n})', { n: (c.scale || 1).toFixed(2).replace(/\.?0+$/, '') }),
@@ -1009,8 +1025,8 @@ function buildMenu() {
     { label: '주간 통계 안내', type: 'checkbox', checked: c.statsHint !== false, click: (i) => { store.set({ statsHint: i.checked }); buildMenu(); } },
     { label: '시즌 연출 (12월 눈 · 크리스마스 모자)', type: 'checkbox', checked: c.seasonFx !== false, click: (i) => { store.set({ seasonFx: i.checked }); sendSettings(); buildMenu(); } },
     { label: '클릭 통과 (마우스 무시)', type: 'checkbox', checked: c.clickThrough, click: (i) => { store.set({ clickThrough: i.checked }); setIgnore(); buildMenu(); } },
-    { label: 'Claude 계정 로그인…', click: () => openLogin('claude') },
-    { label: 'Claude 계정 로그아웃 (이 앱에서만)', click: async () => { await claudeWeb.logout(); usage.provider('claude').reader.orgId = null; usage.poll('claude'); } },
+    { label: 'Claude 계정 연결…', click: () => openLogin('claude') },
+    { label: 'Claude 계정 연결 끊기 (이 앱에서만)', click: async () => { await claudeWeb.logout(); usage.provider('claude').reader.orgId = null; usage.poll('claude'); } },
     { type: 'separator' },
     {
       label: '언어 · Language',
@@ -1215,6 +1231,8 @@ app.whenReady().then(() => {
     checkAchievements();
   });
   usage.on('update', (snap) => {
+    const show = pruneShow(cfg().show, snap.data);
+    if (show !== cfg().show) update({ show });
     if (onbWin && !onbWin.isDestroyed()) onbWin.webContents.send('onb:state', snap);
     if (win && !win.isDestroyed()) win.webContents.send('usage', snap);
     if (tray) {

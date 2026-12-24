@@ -130,7 +130,7 @@ git commit -am "v0.21.0" && git push
 - **Cursor**는 월간 사용량(%)과 Auto/API 사용량, 결제 주기 리셋일을 보여줘요. 토큰은 읽기만 하고, 만료되면 Cursor 앱을 한 번 열면 앱이 갱신해요. 패널의 **Cursor 열어서 로그인** 버튼이 Cursor를 열어 줘요.
 
 - **Codex**는 CLI, IDE 확장, 앱 모두 같은 폴더에 기록해요. 기록 파일은 이 컴퓨터에서 대화가 끝날 때만 갱신돼서, 웹·클라우드·다른 기기에서 쓴 양은 반영되지 않아요. 그래서 로그인 토큰(`~/.codex/auth.json`, 읽기만 해요)으로 사용량을 서버에 물어봐요. 실패하면 마지막 기록 값으로 돌아가요. 트레이 메뉴의 **Codex 사용량을 서버에서 조회**로 끌 수 있어요(끄면 네트워크 요청 없이 기록만 읽어요).
-- **Claude**는 Claude Code가 없어도 돼요. 말풍선의 **Claude 로그인하기**를 누르면 claude.ai 로그인 창이 뜨고, 로그인하면 창이 자동으로 닫혀요. 이 로그인은 Token Slayer 전용 저장소에만 남아요(트레이 메뉴에서 로그아웃 가능). Google 로그인이 막히면 이메일로 로그인하세요.
+- **Claude**는 Claude Code가 없어도 돼요. 용사 위의 **Claude 계정 연결하기**를 누르면 claude.ai 로그인 창이 뜨고, 로그인하면 창이 자동으로 닫혀요. 이 로그인은 Token Slayer 전용 저장소에만 남아요(트레이 메뉴에서 로그아웃 가능). Google 로그인이 막히면 이메일로 로그인하세요.
 - Claude Code를 쓰는 경우에는 그 로그인을 먼저 써요. 로그인 토큰은 macOS에서는 키체인(`Claude Code-credentials`)에서, Windows에서는 `%USERPROFILE%\.claude\.credentials.json`에서 읽어요.
   - macOS에서 처음 실행할 때 키체인 접근 창이 뜨면 **항상 허용**을 누르세요.
   - Claude 한도는 claude.ai, 데스크톱 앱, Claude Code가 함께 쓰기 때문에, 웹이나 앱에서 쓴 양도 여기 반영돼요.
@@ -140,7 +140,7 @@ git commit -am "v0.21.0" && git push
 
 ## 로그인이 필요할 때
 
-Claude나 Codex 로그인이 없거나 풀리면 캐릭터 머리 위에 빨간 느낌표 말풍선이 떠요. 패널의 **로그인하기** 버튼을 누르면 터미널이 열리고 `claude`(Claude) 또는 `codex login`(Codex)이 실행돼요. 로그인이 끝나면 자동으로 다시 조회해요.
+Claude나 Codex 로그인이 없거나 풀리면 캐릭터 머리 위에 빨간 느낌표 말풍선이 떠요. 사용량을 아직 못 읽는 서비스는 용사 위에 **계정 연결하기** 버튼이 늘 보여요. 누르면 Claude는 claude.ai 로그인 창이, Codex는 터미널에서 `codex login`이 열려요. 로그인이 끝나면 자동으로 다시 조회해요.
 
 Codex 로그인 여부는 `~/.codex/auth.json`(또는 설정에 따라 키체인의 `Codex Auth` 항목)이 있는지만 확인해요. 로그아웃돼 있어도 마지막으로 기록된 사용량은 계속 보여줘요.
 

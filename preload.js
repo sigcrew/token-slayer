@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('slayerBridge', {
   dragEnd: (wasClick) => ipcRenderer.send('drag-end', !!wasClick),
   refresh: () => ipcRenderer.send('refresh'),
   openMenu: () => ipcRenderer.send('open-menu'),
+  openServices: () => ipcRenderer.send('open-services'),
   login: (svc) => ipcRenderer.send('login', svc),
   pet: (id, kind) => ipcRenderer.send('pet', id, kind),
   event: (name) => ipcRenderer.send('event', name),
